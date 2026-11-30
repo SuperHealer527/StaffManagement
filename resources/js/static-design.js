@@ -269,6 +269,22 @@ document.querySelectorAll('[data-account-state]').forEach((button) => {
     });
 });
 
+document.querySelectorAll('[data-account-delete]').forEach((button) => {
+    button.addEventListener('click', async () => {
+        const userName = button.dataset.userName || 'このスタッフ';
+        if (! window.confirm(userName + 'を削除しますか？\n勤務・業務履歴がある場合は削除できません。')) return;
+
+        button.disabled = true;
+        try {
+            await sendAction('account-delete', { user_id: Number(button.dataset.userId) });
+            window.location.reload();
+        } catch (error) {
+            showMessage(error.message, true);
+            button.disabled = false;
+        }
+    });
+});
+
 const accountStatusFilters = { '利用中': 'active', '招待中': 'invited', '停止中': 'suspended', 'ログインなし': 'no_login' };
 document.querySelectorAll('.page--accounts [aria-label="状態で絞り込み"] button').forEach((button) => {
     button.addEventListener('click', () => {

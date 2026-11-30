@@ -106,7 +106,7 @@ class PublicActionTest extends TestCase
         $this->get(route('public-actions.show', 'expired-token'))->assertStatus(410);
     }
 
-    public function test_public_action_link_expires_thirty_minutes_after_it_is_opened(): void
+    public function test_security_scanner_open_does_not_expire_public_action_link(): void
     {
         $assignment = Assignment::factory()->create(['status' => 'requested']);
         SecureActionToken::query()->create([
@@ -120,7 +120,11 @@ class PublicActionTest extends TestCase
 
         $this->get(route('public-actions.show', 'opened-token'))->assertOk();
         $this->travel(31)->minutes();
-        $this->get(route('public-actions.show', 'opened-token'))->assertGone();
+        $this->get(route('public-actions.show', 'opened-token'))->assertOk();
+        $this->post(route('public-actions.update', 'opened-token'), ['response' => 'accepted'])
+            ->assertRedirect(route('public-actions.complete', 'opened-token'));
+
+        $this->assertDatabaseHas('assignments', ['id' => $assignment->id, 'status' => 'accepted']);
     }
 
     public function test_first_password_link_activates_the_invited_account(): void

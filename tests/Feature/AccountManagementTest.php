@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Assignment;
 use App\Models\User;
 use App\Notifications\AccountInvitationNotification;
 use App\Notifications\ActionLinkNotification;
@@ -99,6 +100,31 @@ class AccountManagementTest extends TestCase
         ])->assertUnprocessable();
     }
 
+    public function test_employee_can_delete_an_unused_staff_registration(): void
+    {
+        $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
+        $staff = User::factory()->create(['role' => 'staff', 'account_status' => 'invited', 'last_login_at' => null]);
+
+        $this->actingAs($employee)->postJson(route('ui-actions.store', 'account-delete'), [
+            'user_id' => $staff->id,
+        ])->assertOk();
+
+        $this->assertDatabaseMissing('users', ['id' => $staff->id]);
+    }
+
+    public function test_employee_cannot_delete_staff_with_operational_history(): void
+    {
+        $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
+        $staff = User::factory()->create(['role' => 'staff', 'account_status' => 'invited', 'last_login_at' => null]);
+        Assignment::factory()->create(['user_id' => $staff->id]);
+
+        $this->actingAs($employee)->postJson(route('ui-actions.store', 'account-delete'), [
+            'user_id' => $staff->id,
+        ])->assertUnprocessable();
+
+        $this->assertDatabaseHas('users', ['id' => $staff->id]);
+    }
+
     public function test_account_screen_renders_database_accounts_and_creation_form(): void
     {
         $employee = User::factory()->create(['name' => '管理社員', 'role' => 'employee', 'account_status' => 'active']);
@@ -111,6 +137,7 @@ class AccountManagementTest extends TestCase
             ->assertSee('画面確認スタッフ')
             ->assertSee('data-account-create-form', false)
             ->assertSee('data-account-role', false)
-            ->assertSee('data-account-state', false);
+            ->assertSee('data-account-state', false)
+            ->assertSee('data-account-delete', false);
     }
 }

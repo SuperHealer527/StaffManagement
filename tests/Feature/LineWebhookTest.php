@@ -13,7 +13,7 @@ class LineWebhookTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_signed_line_postback_records_assignment_response(): void
+    public function test_signed_line_postback_records_assignment_response_after_link_preview(): void
     {
         config(['services.line.channel_secret' => 'webhook-secret']);
         $assignment = Assignment::factory()->create(['status' => 'requested']);
@@ -24,6 +24,7 @@ class LineWebhookTest extends TestCase
             'purpose' => 'assignment_response',
             'token_hash' => hash('sha256', 'line-action-token'),
             'expires_at' => now()->addDay(),
+            'opened_at' => now()->subHour(),
         ]);
         $payload = json_encode(['events' => [[
             'type' => 'postback',

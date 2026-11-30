@@ -66,6 +66,7 @@ class StoreUiActionRequest extends FormRequest
                 'user_id' => ['required', 'integer', 'exists:users,id'],
                 'role' => ['required', 'in:employee,semi_employee,staff,temporary,trainer'],
             ],
+            'account-delete' => ['user_id' => ['required', 'integer', 'exists:users,id']],
             'notification-retry' => ['notification_log_id' => ['required', 'integer', 'exists:notification_logs,id']],
             'availability' => [
                 'weekday' => ['required', 'integer', 'between:0,6'],

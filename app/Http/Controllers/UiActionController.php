@@ -13,7 +13,9 @@ use App\Services\SecureActionLinkService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class UiActionController extends Controller
@@ -34,6 +36,7 @@ class UiActionController extends Controller
                 'phone-log-complete' => PhoneLog::query()->findOrFail($values['phone_log_id'])->update(['status' => 'completed']),
                 'account-status' => $this->updateAccountStatus($request, $values),
                 'account-role' => $this->updateAccountRole($request, $values),
+                'account-delete' => $this->deleteAccount($request, $values),
                 'notification-retry' => $this->retryNotification($values),
                 'availability' => Availability::query()->updateOrCreate(
                     ['user_id' => $request->user()->id, 'weekday' => $values['weekday'], 'time_slot' => $values['time_slot']],
@@ -105,6 +108,46 @@ class UiActionController extends Controller
         } else {
             $this->queueLineConnection($user);
         }
+    }
+
+    /** @param array<string, mixed> $values */
+    private function deleteAccount(StoreUiActionRequest $request, array $values): void
+    {
+        abort_if($request->user()->id === $values['user_id'], 422, '自分自身のアカウントは削除できません。');
+
+        $user = User::query()->with('qualifications')->findOrFail($values['user_id']);
+        $hasOperationalHistory = DB::table('assignments')->where('user_id', $user->id)->exists()
+            || DB::table('report_submissions')->where('user_id', $user->id)->exists()
+            || DB::table('events')->where('created_by', $user->id)->exists()
+            || DB::table('meetings')->where('recorded_by', $user->id)->exists()
+            || DB::table('interviews')->where('subject_user_id', $user->id)->orWhere('manager_id', $user->id)->exists()
+            || DB::table('phone_logs')->where('received_by', $user->id)->exists();
+
+        if ($hasOperationalHistory || $user->last_login_at !== null) {
+            throw ValidationException::withMessages([
+                'user_id' => '勤務・業務履歴またはログイン履歴があるため削除できません。履歴を残すため「利用停止」を使用してください。',
+            ]);
+        }
+
+        $contractPath = $user->contract_path;
+        $qualificationPaths = $user->qualifications->pluck('certificate_path')->filter()->all();
+        $morphClass = $user->getMorphClass();
+
+        NotificationLog::query()
+            ->where('notifiable_context_type', $morphClass)
+            ->where('notifiable_context_id', $user->id)
+            ->delete();
+        DB::table('audit_logs')
+            ->where('auditable_type', $morphClass)
+            ->where('auditable_id', $user->id)
+            ->delete();
+        DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+        $user->delete();
+
+        DB::afterCommit(function () use ($contractPath, $qualificationPaths): void {
+            Storage::delete(array_values(array_filter([$contractPath, ...$qualificationPaths])));
+        });
     }
 
     private function queueInvitation(User $user): void

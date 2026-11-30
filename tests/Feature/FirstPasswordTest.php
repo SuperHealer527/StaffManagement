@@ -37,21 +37,26 @@ class FirstPasswordTest extends TestCase
         $this->assertTrue(Hash::check('password123', $user->fresh()->password));
     }
 
-    public function test_action_link_expires_thirty_minutes_after_first_open(): void
+    public function test_link_preview_does_not_expire_first_password_link_and_completed_link_cannot_be_reused(): void
     {
         $user = User::factory()->create(['role' => 'staff', 'account_status' => 'invited']);
         SecureActionToken::factory()->create([
             'user_id' => $user->id,
             'purpose' => 'first_password',
-            'token_hash' => hash('sha256', 'expired-open-token'),
+            'token_hash' => hash('sha256', 'previewed-token'),
             'expires_at' => now()->addDay(),
             'opened_at' => now()->subMinutes(31),
         ]);
 
-        $this->get(route('public-actions.show', 'expired-open-token'))->assertGone();
-        $this->post(route('public-actions.update', 'expired-open-token'), [
+        $this->get(route('public-actions.show', 'previewed-token'))->assertOk();
+        $this->post(route('public-actions.update', 'previewed-token'), [
             'password' => 'password123',
             'password_confirmation' => 'password123',
+        ])->assertRedirect(route('profile.edit'));
+
+        $this->post(route('public-actions.update', 'previewed-token'), [
+            'password' => 'another-password123',
+            'password_confirmation' => 'another-password123',
         ])->assertForbidden();
     }
 }

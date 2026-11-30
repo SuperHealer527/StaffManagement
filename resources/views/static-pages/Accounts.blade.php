@@ -63,6 +63,7 @@
                             @if (! $member->is(auth()->user()) && $member->account_status === 'invited')<button type="button" data-account-state="invited" data-user-id="{{ $member->id }}" class="control-016">招待を再送</button>@endif
                             @if (! $member->is(auth()->user()) && in_array($member->account_status, ['active', 'invited', 'no_login'], true))<button type="button" data-account-state="suspended" data-user-id="{{ $member->id }}" class="control-015">{{ $member->role === 'temporary' ? '利用停止' : 'ログイン停止' }}</button>@endif
                             @if (! $member->is(auth()->user()) && $member->account_status === 'suspended')<button type="button" data-account-state="{{ $member->role === 'temporary' ? 'no_login' : 'active' }}" data-user-id="{{ $member->id }}" class="control-017">再開</button>@endif
+                            @if (! $member->is(auth()->user()) && $member->last_login_at === null)<button type='button' data-account-delete data-user-id='{{ $member->id }}' data-user-name='{{ $member->name }}' class='control-015'>削除</button>@endif
                           </td>
                         </tr>
                       @empty

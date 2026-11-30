@@ -28,8 +28,7 @@ class SecureActionToken extends Model
     public function isUsable(): bool
     {
         return $this->used_at === null
-            && $this->expires_at->isFuture()
-            && ($this->opened_at === null || $this->opened_at->copy()->addMinutes(30)->isFuture());
+            && $this->expires_at->isFuture();
     }
 
     public function isEligibleForPurpose(): bool
