@@ -2638,6 +2638,43 @@ body,
   outline-offset: 2px;
 }
 
+.page--eventedit .event-items-standard {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  max-width: none;
+}
+
+.page--eventedit .event-item-other {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  max-width: 720px;
+}
+
+.page--eventedit .event-item-other > .control-039 {
+  flex: 0 0 auto;
+  min-width: 64px;
+}
+
+.page--eventedit .event-item-other__input {
+  align-items: center;
+  display: flex;
+  flex: 1 1 420px;
+  gap: 10px;
+  min-width: 0;
+}
+
+.page--eventedit .event-item-other__input > span {
+  color: #5b6270;
+  flex: 0 0 auto;
+  font-size: 12px;
+}
+
+.page--eventedit .event-item-other__input .text-135 {
+  min-width: 0;
+}
+
 @media (max-width: 900px) {
   .page--eventedit .layout-041 {
     align-items: stretch;
@@ -2664,6 +2701,19 @@ body,
   .page--eventedit .layout-145,
   .page--eventedit .layout-146 {
     grid-template-columns: 120px 120px minmax(180px, 1fr) 112px 68px;
+  }
+}
+
+@media (max-width: 560px) {
+  .page--eventedit .event-items-standard {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .page--eventedit .event-item-other {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
   }
 }
 

@@ -115,6 +115,36 @@ class EventManagementTest extends TestCase
             ->assertSee('value="'.$selectedClient->id.'" selected', false);
     }
 
+    public function test_event_create_page_uses_requested_defaults_and_item_layout(): void
+    {
+        $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
+        Client::factory()->create(['proposal_status' => 'won']);
+
+        $response = $this->actingAs($employee)->get(route('events.create'));
+
+        $response->assertOk()
+            ->assertSee("name='report_required' value='0' checked", false)
+            ->assertDontSee("name='report_required' value='1' checked", false)
+            ->assertSee('name="emergency_contacts[line]" value="1" type="checkbox" checked', false)
+            ->assertSee("class='layout-131 event-items-standard'", false)
+            ->assertSee("class='space-016 event-item-other'", false);
+    }
+
+    public function test_event_edit_page_keeps_saved_report_and_emergency_contact_values(): void
+    {
+        $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
+        $event = Event::factory()->create([
+            'report_required' => true,
+            'emergency_contacts' => ['line' => false],
+        ]);
+
+        $response = $this->actingAs($employee)->get(route('events.edit', $event));
+
+        $response->assertOk()
+            ->assertSee("name='report_required' value='1' checked", false)
+            ->assertDontSee('name="emergency_contacts[line]" value="1" type="checkbox" checked', false);
+    }
+
     public function test_employee_duplicates_event_for_multiple_dates_without_assignments(): void
     {
         $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
