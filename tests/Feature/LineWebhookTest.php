@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Assignment;
+use App\Models\Event;
 use App\Models\SecureActionToken;
+use App\Models\User;
 use App\Services\NotificationDeliveryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -94,12 +96,63 @@ class LineWebhookTest extends TestCase
 
         Http::assertSent(function ($request): bool {
             $actions = $request['messages'][0]['template']['actions'];
+            $calendarAction = $request['messages'][1]['template']['actions'][0];
 
             return $request['messages'][0]['type'] === 'template'
                 && $actions[0]['type'] === 'postback'
                 && str_contains($actions[0]['data'], 'response=accepted')
-                && $actions[3]['type'] === 'uri';
+                && $actions[3]['type'] === 'uri'
+                && $calendarAction['label'] === 'カレンダーに登録'
+                && str_starts_with($calendarAction['uri'], 'https://calendar.google.com/calendar/render?')
+                && str_contains(urldecode($calendarAction['uri']), 'dates=');
         });
+    }
+
+    public function test_line_acceptance_is_immediately_visible_on_admin_assignment_page(): void
+    {
+        config(['services.line.channel_secret' => 'webhook-secret']);
+        $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
+        $staff = User::factory()->create([
+            'name' => 'LINE回答スタッフ',
+            'role' => 'staff',
+            'account_status' => 'active',
+            'line_user_id' => 'line-answer-user',
+        ]);
+        $event = Event::factory()->create([
+            'created_by' => $employee->id,
+            'required_staff' => 2,
+            'status' => 'recruiting',
+        ]);
+        $assignment = Assignment::factory()->create([
+            'event_id' => $event->id,
+            'user_id' => $staff->id,
+            'status' => 'requested',
+        ]);
+        SecureActionToken::factory()->create([
+            'user_id' => $staff->id,
+            'actionable_type' => Assignment::class,
+            'actionable_id' => $assignment->id,
+            'purpose' => 'assignment_response',
+            'token_hash' => hash('sha256', 'admin-reflection-token'),
+            'expires_at' => now()->addDay(),
+        ]);
+        $payload = json_encode(['events' => [[
+            'type' => 'postback',
+            'source' => ['type' => 'user', 'userId' => 'line-answer-user'],
+            'postback' => ['data' => 'token=admin-reflection-token&response=accepted'],
+        ]]], JSON_THROW_ON_ERROR);
+
+        $this->call('POST', '/api/webhooks/line', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_LINE_SIGNATURE' => $this->signature($payload),
+        ], $payload)->assertNoContent();
+
+        $this->actingAs($employee)->get(route('events.assignments.index', $event))
+            ->assertOk()
+            ->assertSee('LINE回答スタッフ')
+            ->assertSee('承諾')
+            ->assertSee('必要2人のうち1人が承諾または確定');
+        $this->assertDatabaseHas('assignments', ['id' => $assignment->id, 'status' => 'accepted']);
     }
 
     public function test_line_webhook_rejects_invalid_signature(): void

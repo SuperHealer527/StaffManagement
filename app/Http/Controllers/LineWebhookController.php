@@ -32,7 +32,7 @@ class LineWebhookController extends Controller
             }
 
             parse_str((string) data_get($event, 'postback.data'), $data);
-            $message = $this->processPostback($data);
+            $message = $this->processPostback($data, data_get($event, 'source.userId'));
             $replyToken = data_get($event, 'replyToken');
             if (is_string($replyToken) && $replyToken !== '') {
                 $this->reply($replyToken, $message);
@@ -43,7 +43,7 @@ class LineWebhookController extends Controller
     }
 
     /** @param array<string, mixed> $data */
-    private function processPostback(array $data): string
+    private function processPostback(array $data, mixed $sourceUserId = null): string
     {
         $plainToken = $data['token'] ?? null;
         if (! is_string($plainToken) || $plainToken === '') {
@@ -57,6 +57,9 @@ class LineWebhookController extends Controller
         if ($actionToken === null || ! $actionToken->isUsable() || ! $actionToken->isEligibleForPurpose() || ! $actionToken->actionable instanceof Assignment) {
             return 'リンクの有効期限が切れています。担当者にご連絡ください。';
         }
+        if (is_string($sourceUserId) && $sourceUserId !== '' && $actionToken->user?->line_user_id !== $sourceUserId) {
+            return 'この依頼のご本人だけが回答できます。';
+        }
 
         $assignment = $actionToken->actionable;
         if ($actionToken->purpose === 'assignment_response') {
@@ -67,15 +70,10 @@ class LineWebhookController extends Controller
                 return '確定済みまたは終了済みのため、回答は変更できません。';
             }
 
-            $oldStatus = $assignment->status;
-            $assignment->update(['status' => $response, 'responded_at' => now()]);
+            $this->assignmentWorkflowService->recordResponse($assignment, $response, 'line');
             if (in_array($response, ['accepted', 'declined'], true)) {
                 $actionToken->update(['used_at' => now()]);
             }
-            if ($response === 'accepted') {
-                $this->assignmentWorkflowService->synchronizeEventStatus($assignment->event, $assignment);
-            }
-            $this->auditService->record($assignment, 'line_assignment_response', ['status' => $oldStatus], ['status' => $response]);
 
             return ['accepted' => '承諾で回答しました。', 'unknown' => '未定で回答しました。', 'declined' => '辞退で回答しました。'][$response];
         }

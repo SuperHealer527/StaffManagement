@@ -127,15 +127,10 @@ class PublicActionController extends Controller
     {
         abort_unless($actionToken->actionable instanceof Assignment, 422);
         abort_unless(in_array($actionToken->actionable->status, Assignment::AWAITING_RESPONSE_STATUSES, true), 422);
-        $oldStatus = $actionToken->actionable->status;
-        $actionToken->actionable->update(['status' => $response, 'responded_at' => now()]);
+        $this->assignmentWorkflowService->recordResponse($actionToken->actionable, $response, 'public');
         if (in_array($response, ['accepted', 'declined'], true)) {
             $actionToken->update(['used_at' => now()]);
         }
-        if ($response === 'accepted') {
-            $this->assignmentWorkflowService->synchronizeEventStatus($actionToken->actionable->event, $actionToken->actionable);
-        }
-        $this->auditService->record($actionToken->actionable, 'public_assignment_response', ['status' => $oldStatus], ['status' => $response]);
     }
 
     private function recordAttendance(SecureActionToken $actionToken): void

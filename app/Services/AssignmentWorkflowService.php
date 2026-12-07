@@ -14,6 +14,7 @@ class AssignmentWorkflowService
     public function __construct(
         private NotificationDeliveryService $notificationDeliveryService,
         private SecureActionLinkService $secureActionLinkService,
+        private AuditService $auditService,
     ) {}
 
     /** @var list<string> */
@@ -22,19 +23,28 @@ class AssignmentWorkflowService
     /** @var list<string> */
     private const PAYMENT_ELIGIBLE_STATUSES = ['confirmed', 'completed'];
 
-    public function changeStatus(Assignment $assignment, string $newStatus, bool $canRestoreRejected = false): Assignment
+    public function changeStatus(Assignment $assignment, string $newStatus, bool $canRestoreTerminal = false): Assignment
     {
         if ($assignment->status === $newStatus) {
             return $assignment->fresh(['event', 'user']);
         }
 
-        $updatedAssignment = DB::transaction(function () use ($assignment, $newStatus, $canRestoreRejected): Assignment {
+        $updatedAssignment = DB::transaction(function () use ($assignment, $newStatus, $canRestoreTerminal): Assignment {
             $lockedAssignment = Assignment::query()->lockForUpdate()->findOrFail($assignment->id);
             $event = Event::query()->lockForUpdate()->findOrFail($lockedAssignment->event_id);
 
-            $this->ensureStatusChangeIsAllowed($event, $lockedAssignment, $newStatus, $canRestoreRejected);
+            $this->ensureStatusChangeIsAllowed($event, $lockedAssignment, $newStatus, $canRestoreTerminal);
 
             $updates = ['status' => $newStatus, 'responded_at' => now()];
+            if ($newStatus === 'requested') {
+                $updates = [
+                    ...$updates,
+                    'requested_at' => now(),
+                    'responded_at' => null,
+                    'seven_day_confirmation' => 'not_sent',
+                    'same_day_confirmation' => 'not_sent',
+                ];
+            }
             if ($newStatus === 'confirmed' && $lockedAssignment->payment_status !== 'paid') {
                 $updates['payment_status'] = 'unconfirmed';
                 $daysUntilEvent = (int) round(today()->diffInDays($event->event_date, false));
@@ -59,6 +69,38 @@ class AssignmentWorkflowService
         if (in_array($newStatus, ['confirmed', 'rejected', 'cancelled'], true)) {
             $this->sendStatusNotification($updatedAssignment, $newStatus);
         }
+
+        return $updatedAssignment;
+    }
+
+    public function recordResponse(Assignment $assignment, string $response, string $source): Assignment
+    {
+        if (! in_array($response, ['accepted', 'unknown', 'declined'], true)) {
+            throw ValidationException::withMessages(['response' => '回答の内容が正しくありません。']);
+        }
+
+        $oldStatus = $assignment->status;
+        $updatedAssignment = DB::transaction(function () use ($assignment, $response): Assignment {
+            $lockedAssignment = Assignment::query()->lockForUpdate()->findOrFail($assignment->id);
+            if (! in_array($lockedAssignment->status, Assignment::AWAITING_RESPONSE_STATUSES, true)) {
+                throw ValidationException::withMessages(['response' => '確定済みまたは終了済みのため、回答は変更できません。']);
+            }
+
+            $lockedAssignment->update(['status' => $response, 'responded_at' => now()]);
+            if ($response === 'accepted') {
+                $event = Event::query()->lockForUpdate()->findOrFail($lockedAssignment->event_id);
+                $this->synchronizeEventStatus($event, $lockedAssignment);
+            }
+
+            return $lockedAssignment->fresh(['event', 'user']);
+        });
+
+        $this->auditService->record(
+            $updatedAssignment,
+            $source.'_assignment_response',
+            ['status' => $oldStatus],
+            ['status' => $response],
+        );
 
         return $updatedAssignment;
     }
@@ -127,27 +169,37 @@ class AssignmentWorkflowService
         }
     }
 
-    private function ensureStatusChangeIsAllowed(Event $event, Assignment $assignment, string $newStatus, bool $canRestoreRejected): void
+    private function ensureStatusChangeIsAllowed(Event $event, Assignment $assignment, string $newStatus, bool $canRestoreTerminal): void
     {
         if ($event->status === 'cancelled') {
             throw ValidationException::withMessages(['status' => '中止済みイベントのアサイン状態は変更できません。']);
         }
 
         $isRestorableRejection = $assignment->status === 'rejected'
-            && $canRestoreRejected
+            && $canRestoreTerminal
+            && $event->status !== 'completed'
+            && $event->event_date->greaterThanOrEqualTo(today());
+        $isRestorableCancellation = $assignment->status === 'cancelled'
+            && $canRestoreTerminal
             && $event->status !== 'completed'
             && $event->event_date->greaterThanOrEqualTo(today());
 
         if ($newStatus === 'confirmed'
             && in_array($assignment->status, ['declined', 'rejected', 'cancelled', 'absent', 'completed'], true)
-            && ! $isRestorableRejection) {
+            && ! $isRestorableRejection
+            && ! $isRestorableCancellation) {
             throw ValidationException::withMessages(['status' => '終了済みのアサインを確定には戻せません。']);
         }
 
         if ($newStatus === 'confirmed'
             && ! in_array($assignment->status, self::OPEN_RESPONSE_STATUSES, true)
-            && ! $isRestorableRejection) {
+            && ! $isRestorableRejection
+            && ! $isRestorableCancellation) {
             throw ValidationException::withMessages(['status' => '依頼中・未定・承諾のアサインだけを確定できます。']);
+        }
+
+        if ($newStatus === 'requested' && ! $isRestorableCancellation) {
+            throw ValidationException::withMessages(['status' => '社員は今後の取消済みアサインだけを再依頼できます。']);
         }
 
         if ($newStatus === 'rejected' && ! in_array($assignment->status, self::OPEN_RESPONSE_STATUSES, true)) {

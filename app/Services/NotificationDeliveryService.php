@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Assignment;
 use App\Models\NotificationLog;
 use App\Models\User;
 use App\Notifications\ActionLinkNotification;
@@ -12,6 +13,8 @@ use Throwable;
 
 class NotificationDeliveryService
 {
+    public function __construct(private GoogleCalendarLinkService $googleCalendarLinkService) {}
+
     public function deliver(
         User $user,
         Model $context,
@@ -143,7 +146,7 @@ class NotificationDeliveryService
             default => [['type' => 'uri', 'label' => Str::limit($actionLabel, 20, ''), 'uri' => $actionUrl]],
         };
 
-        return [[
+        $messages = [[
             'type' => 'template',
             'altText' => Str::limit($body, 400, ''),
             'template' => [
@@ -152,5 +155,26 @@ class NotificationDeliveryService
                 'actions' => $actions,
             ],
         ]];
+
+        if ($log->type === 'assignment_request') {
+            $assignment = $log->context()->with('event.client')->first();
+            if ($assignment instanceof Assignment) {
+                $messages[] = [
+                    'type' => 'template',
+                    'altText' => 'Googleカレンダーに予定を登録できます。',
+                    'template' => [
+                        'type' => 'buttons',
+                        'text' => 'この仕事の予定をGoogleカレンダーに登録できます。',
+                        'actions' => [[
+                            'type' => 'uri',
+                            'label' => 'カレンダーに登録',
+                            'uri' => $this->googleCalendarLinkService->forEvent($assignment->event),
+                        ]],
+                    ],
+                ];
+            }
+        }
+
+        return $messages;
     }
 }

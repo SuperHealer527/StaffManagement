@@ -27,6 +27,9 @@ class UpdateAssignmentRequest extends FormRequest
         $allowedStatuses = ['confirmed', 'rejected', 'cancelled', 'absent'];
         if ($assignment !== null) {
             $allowedStatuses[] = $assignment->status;
+            if ($assignment->status === 'cancelled' && $this->user()?->isEmployee()) {
+                $allowedStatuses[] = 'requested';
+            }
         }
 
         return [

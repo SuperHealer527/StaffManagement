@@ -144,12 +144,18 @@ class AssignmentController extends Controller
     public function update(UpdateAssignmentRequest $request, Assignment $assignment): RedirectResponse
     {
         $assignment->loadMissing('event');
+        $previousStatus = $assignment->status;
         $data = $request->validated();
         if (! $request->user()->isEmployee()) {
             unset($data['fee'], $data['transportation']);
         }
         $assignment->update(Arr::except($data, 'status'));
-        $this->assignmentWorkflowService->changeStatus($assignment, $data['status'], $request->user()->isEmployee());
+        $updatedAssignment = $this->assignmentWorkflowService->changeStatus($assignment, $data['status'], $request->user()->isEmployee());
+        if ($previousStatus === 'cancelled' && $data['status'] === 'requested') {
+            $this->sendAssignmentRequest($updatedAssignment->loadMissing(['event.client', 'user']));
+
+            return back()->with('status', '取消を解除し、新しい回答リンクで勤務依頼を再送しました。');
+        }
 
         return back()->with('status', 'アサインを更新しました。');
     }

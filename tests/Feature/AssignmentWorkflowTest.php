@@ -64,6 +64,52 @@ class AssignmentWorkflowTest extends TestCase
         $this->assertDatabaseHas('assignments', ['id' => $assignment->id, 'status' => 'confirmed']);
     }
 
+    public function test_employee_can_restore_cancelled_assignment_by_reinviting_or_confirming(): void
+    {
+        Notification::fake();
+        $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
+        $event = Event::factory()->create([
+            'created_by' => $employee->id,
+            'status' => 'recruiting',
+            'required_staff' => 3,
+            'event_date' => today()->addDays(5),
+        ]);
+        $reinvited = Assignment::factory()->create(['event_id' => $event->id, 'status' => 'cancelled']);
+        $restored = Assignment::factory()->create(['event_id' => $event->id, 'status' => 'cancelled']);
+
+        $this->actingAs($employee)->get(route('events.assignments.index', $event))
+            ->assertOk()
+            ->assertSee('再依頼する')
+            ->assertSee('確定に戻す');
+
+        $this->actingAs($employee)->patch(route('assignments.update', $reinvited), [
+            'status' => 'requested',
+        ])->assertRedirect()->assertSessionHas('status', '取消を解除し、新しい回答リンクで勤務依頼を再送しました。');
+
+        $this->assertDatabaseHas('assignments', ['id' => $reinvited->id, 'status' => 'requested', 'responded_at' => null]);
+        $this->assertDatabaseHas('secure_action_tokens', [
+            'actionable_id' => $reinvited->id,
+            'purpose' => 'assignment_response',
+            'used_at' => null,
+        ]);
+        $this->assertDatabaseHas('notification_logs', [
+            'notifiable_context_id' => $reinvited->id,
+            'type' => 'assignment_request',
+            'status' => 'sent',
+        ]);
+
+        $this->actingAs($employee)->patch(route('assignments.update', $restored), [
+            'status' => 'confirmed',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('assignments', ['id' => $restored->id, 'status' => 'confirmed']);
+        $this->assertDatabaseHas('notification_logs', [
+            'notifiable_context_id' => $restored->id,
+            'type' => 'assignment_confirmed',
+            'status' => 'sent',
+        ]);
+    }
+
     public function test_semi_employee_cannot_restore_rejected_assignment(): void
     {
         $semiEmployee = User::factory()->create(['role' => 'semi_employee', 'account_status' => 'active']);

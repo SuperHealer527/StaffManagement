@@ -77,9 +77,10 @@
                     $editableStatusKeys = [$assignment->status];
                     if (in_array($assignment->status, ['requested', 'unknown', 'accepted'], true)) { $editableStatusKeys = [...$editableStatusKeys, 'confirmed', 'rejected', 'cancelled']; }
                     if ($assignment->status === 'rejected' && auth()->user()->isEmployee() && $event->status !== 'completed' && ! $event->event_date->isPast()) { $editableStatusKeys[] = 'confirmed'; }
+                    if ($assignment->status === 'cancelled' && auth()->user()->isEmployee() && ! in_array($event->status, ['cancelled', 'completed'], true) && ! $event->event_date->isPast()) { $editableStatusKeys = [...$editableStatusKeys, 'requested', 'confirmed']; }
                     if ($assignment->status === 'confirmed') { $editableStatusKeys[] = 'cancelled'; }
                     if (in_array($assignment->status, ['confirmed', 'completed'], true) && ! $event->event_date->isFuture()) { $editableStatusKeys[] = 'absent'; }
-                  @endphp<form id="{{ $formId }}" method="POST" action="{{ route('assignments.update', $assignment) }}">@csrf @method('PATCH')<select name="status" class="surface-017">@foreach(array_unique($editableStatusKeys) as $status)<option value="{{ $status }}" @selected($assignment->status === $status)>{{ $statusLabels[$status] ?? $status }}</option>@endforeach</select><button type="submit" class="control-024">更新</button></form></td></tr>
+                  @endphp<form id="{{ $formId }}" method="POST" action="{{ route('assignments.update', $assignment) }}">@csrf @method('PATCH')<select name="status" class="surface-017">@foreach(array_unique($editableStatusKeys) as $status)<option value="{{ $status }}" @selected($assignment->status === $status)>{{ $assignment->status === 'cancelled' && $status === 'requested' ? '再依頼する' : ($assignment->status === 'cancelled' && $status === 'confirmed' ? '確定に戻す' : ($statusLabels[$status] ?? $status)) }}</option>@endforeach</select><button type="submit" class="control-024">更新</button></form></td></tr>
                 @empty<tr><td colspan="8" class="cell-011">アサインはまだありません。</td></tr>@endforelse
                 </tbody></table></div>
               </section>
@@ -96,7 +97,7 @@
               </section>
               <section aria-labelledby="h-swap" class="surface-006"><h2 id="h-swap" class="text-020">当日の交代を追加する<span class="surface-044">社員のみ</span></h2><div class="text-102">依頼を送らずに「確定」として追加します。実施後でも追加できます。</div><form method="POST" action="{{ route('events.assignments.store', $event) }}" class="layout-092">@csrf<input type="hidden" name="confirmed_directly" value="1"><label class="layout-088">備考(任意)<input name="special_notes" type="text" class="text-103"></label><label class="layout-088">スタッフ<select name="user_id" class="text-049" required><option value="">選択してください</option>@foreach($candidates as $candidate)<option value="{{ $candidate->id }}">{{ $candidate->name }}</option>@endforeach</select></label><label class="layout-088">謝金(円)<input name="fee" type="number" min="0" value="0" class="text-104"></label><label class="layout-088">交通費(円)<input name="transportation" type="number" min="0" value="0" class="text-105"></label><button type="submit" class="control-027">確定として追加</button></form></section>
               @endif
-              <div class="text-106">7日前確認・当日確認は「確定」の人にだけ送られます。イベント日を過ぎても依頼中・未定・承諾の人は自動で見送りになります。</div>
+              <div class="text-106">7日前確認・当日確認は「確定」の人にだけ送られます。イベント日を過ぎても依頼中・未定・承諾の人は自動で見送りになります。取消済みの人は、社員が操作欄から「再依頼する」または「確定に戻す」を選べます。</div>
               @else
               <div class="layout-041">
                 <div class="text-007"><a href="EventList.dc.html">イベント</a> / 秋季健康フェア(10/21) / アサイン</div>
