@@ -45,6 +45,9 @@ class EventController extends Controller
     {
         abort_unless(request()->user()?->canManageAssignments(), 403);
 
+        $period = request()->string('period', 'upcoming')->toString();
+        $defaultStatus = $period === 'past' ? 'all' : 'active';
+
         $eventsQuery = Event::query()
             ->with('client')
             ->withCount(['assignments as confirmed_count' => fn ($query) => $query->whereIn('status', Assignment::STAFFING_STATUSES)]);
@@ -59,22 +62,23 @@ class EventController extends Controller
             $eventsQuery->where('client_id', request()->integer('client_id'));
         }
 
-        $status = request()->string('status', 'active')->toString();
+        $status = request()->string('status', $defaultStatus)->toString();
         if ($status === 'active') {
             $eventsQuery->whereNotIn('status', ['completed', 'cancelled']);
         } elseif ($status !== 'all') {
             $eventsQuery->where('status', $status);
         }
 
-        $this->applyDateFilter($eventsQuery, request()->string('period', 'upcoming')->toString());
+        $this->applyDateFilter($eventsQuery, $period);
         if (request()->boolean('shortage')) {
             $eventsQuery->whereNotIn('status', ['draft', 'cancelled'])
                 ->whereRaw("(select count(*) from assignments where assignments.event_id = events.id and assignments.status in ('accepted', 'confirmed', 'completed')) < events.required_staff");
         }
 
         return view('static-pages.EventList', [
-            'events' => $eventsQuery->orderBy('event_date')->paginate(30)->withQueryString(),
+            'events' => $eventsQuery->orderBy('event_date', $period === 'past' ? 'desc' : 'asc')->paginate(30)->withQueryString(),
             'clients' => Client::query()->eventDestinations()->orderBy('name')->get(),
+            'selectedStatus' => $status,
         ]);
     }
 
@@ -332,6 +336,12 @@ class EventController extends Controller
     {
         if ($period === 'upcoming') {
             $query->whereDate('event_date', '>=', today()->toDateString());
+
+            return;
+        }
+
+        if ($period === 'past') {
+            $query->whereDate('event_date', '<', today()->toDateString());
 
             return;
         }

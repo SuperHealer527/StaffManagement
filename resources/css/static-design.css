@@ -3478,3 +3478,10 @@ body,
     padding: 10px 12px;
   }
 }
+.event-list-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  white-space: nowrap;
+}

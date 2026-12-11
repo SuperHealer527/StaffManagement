@@ -147,7 +147,9 @@ class AssignmentWorkflowService
             return;
         }
 
-        $confirmedCount = $event->assignments()->whereIn('status', Assignment::STAFFING_STATUSES)->count();
+        // A staff member's acceptance is only a response to the invitation. The event
+        // becomes confirmed after an employee explicitly confirms enough assignments.
+        $confirmedCount = $event->assignments()->whereIn('status', self::PAYMENT_ELIGIBLE_STATUSES)->count();
 
         if ($confirmedCount >= $event->required_staff) {
             $event->update(['status' => 'confirmed']);

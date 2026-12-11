@@ -101,6 +101,28 @@ class EventManagementTest extends TestCase
             ->assertSee('今後すべて');
     }
 
+    public function test_event_list_can_search_past_events_and_links_to_duplication(): void
+    {
+        $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
+        $pastEvent = Event::factory()->create([
+            'name' => '過去の複製対象イベント',
+            'event_date' => today()->subMonth(),
+            'status' => 'completed',
+        ]);
+        Event::factory()->create([
+            'name' => '今後のイベント',
+            'event_date' => today()->addMonth(),
+            'status' => 'recruiting',
+        ]);
+
+        $this->actingAs($employee)->get(route('events.index', ['period' => 'past']))
+            ->assertOk()
+            ->assertSee('過去の複製対象イベント')
+            ->assertDontSee('今後のイベント')
+            ->assertSee('複製して新規登録')
+            ->assertSee(route('events.copy', $pastEvent), false);
+    }
+
     public function test_event_create_page_selects_client_from_query_string(): void
     {
         $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);

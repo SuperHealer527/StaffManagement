@@ -54,20 +54,34 @@ class LineWebhookController extends Controller
             ->with(['user', 'actionable'])
             ->where('token_hash', hash('sha256', $plainToken))
             ->first();
-        if ($actionToken === null || ! $actionToken->isUsable() || ! $actionToken->isEligibleForPurpose() || ! $actionToken->actionable instanceof Assignment) {
+        if ($actionToken === null || ! $actionToken->isEligibleForPurpose() || ! $actionToken->actionable instanceof Assignment) {
             return 'リンクの有効期限が切れています。担当者にご連絡ください。';
         }
         if (is_string($sourceUserId) && $sourceUserId !== '' && $actionToken->user?->line_user_id !== $sourceUserId) {
             return 'この依頼のご本人だけが回答できます。';
         }
 
-        $assignment = $actionToken->actionable;
+        $assignment = $actionToken->actionable->loadMissing('event');
+        $eventLabel = '「'.($assignment->event->name ?: $assignment->event->business_name).'（'.$assignment->event->event_date->format('n/j').'）」';
+        if (! $actionToken->isUsable()) {
+            if ($actionToken->used_at !== null && in_array($assignment->status, ['accepted', 'declined'], true)) {
+                $answeredLabel = $assignment->status === 'accepted' ? '承諾' : '辞退';
+
+                return $eventLabel.'は、すでに「'.$answeredLabel.'」で回答済みです。管理画面にも反映されています。';
+            }
+
+            if ($actionToken->expires_at->isPast()) {
+                return $eventLabel.'の回答期限が切れています。担当者にご連絡ください。';
+            }
+
+            return 'このメッセージは古くなっています。'.$eventLabel.'の最新の依頼メッセージから回答してください。';
+        }
         if ($actionToken->purpose === 'assignment_response') {
             $response = $data['response'] ?? null;
             if (! is_string($response)
                 || ! in_array($response, ['accepted', 'unknown', 'declined'], true)
                 || ! in_array($assignment->status, Assignment::AWAITING_RESPONSE_STATUSES, true)) {
-                return '確定済みまたは終了済みのため、回答は変更できません。';
+                return $eventLabel.'は確定済みまたは終了済みのため、回答は変更できません。';
             }
 
             $this->assignmentWorkflowService->recordResponse($assignment, $response, 'line');
@@ -75,7 +89,7 @@ class LineWebhookController extends Controller
                 $actionToken->update(['used_at' => now()]);
             }
 
-            return ['accepted' => '承諾で回答しました。', 'unknown' => '未定で回答しました。', 'declined' => '辞退で回答しました。'][$response];
+            return $eventLabel.'を'.['accepted' => '「承諾」', 'unknown' => '「未定」', 'declined' => '「辞退」'][$response].'で回答しました。管理画面にも反映されています。';
         }
 
         if (in_array($actionToken->purpose, ['attendance_confirmation', 'attendance_seven_day', 'attendance_same_day'], true)) {

@@ -72,6 +72,13 @@ document.querySelectorAll('[data-auto-filter-form] select, [data-auto-filter-for
     control.addEventListener('change', () => control.form?.requestSubmit());
 });
 
+document.querySelectorAll('[data-period-default-status]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const status = button.form?.querySelector('select[name="status"]');
+        if (status) status.value = button.dataset.periodDefaultStatus;
+    });
+});
+
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
 
 function showMessage(message, isError = false) {

@@ -132,11 +132,17 @@ class NotificationDeliveryService
         }
 
         $token = basename((string) parse_url($actionUrl, PHP_URL_PATH));
+        $assignment = $log->type === 'assignment_request'
+            ? $log->context()->with('event.client')->first()
+            : null;
+        $eventLabel = $assignment instanceof Assignment
+            ? ($assignment->event->name ?: $assignment->event->business_name).'（'.$assignment->event->event_date->format('n/j').'）'
+            : 'このイベント';
         $actions = match ($log->type) {
             'assignment_request' => [
-                ['type' => 'postback', 'label' => '承諾する', 'data' => http_build_query(['token' => $token, 'response' => 'accepted']), 'displayText' => '承諾します'],
-                ['type' => 'postback', 'label' => 'まだ分からない', 'data' => http_build_query(['token' => $token, 'response' => 'unknown']), 'displayText' => 'まだ分かりません'],
-                ['type' => 'postback', 'label' => '辞退する', 'data' => http_build_query(['token' => $token, 'response' => 'declined']), 'displayText' => '辞退します'],
+                ['type' => 'postback', 'label' => '承諾する', 'data' => http_build_query(['token' => $token, 'response' => 'accepted']), 'displayText' => '「'.$eventLabel.'」を承諾します'],
+                ['type' => 'postback', 'label' => 'まだ分からない', 'data' => http_build_query(['token' => $token, 'response' => 'unknown']), 'displayText' => '「'.$eventLabel.'」はまだ分かりません'],
+                ['type' => 'postback', 'label' => '辞退する', 'data' => http_build_query(['token' => $token, 'response' => 'declined']), 'displayText' => '「'.$eventLabel.'」を辞退します'],
                 ['type' => 'uri', 'label' => '詳しく見る', 'uri' => $actionUrl],
             ],
             'attendance_7_day', 'attendance_5_day', 'attendance_3_day', 'attendance_same_day' => [
@@ -157,7 +163,6 @@ class NotificationDeliveryService
         ]];
 
         if ($log->type === 'assignment_request') {
-            $assignment = $log->context()->with('event.client')->first();
             if ($assignment instanceof Assignment) {
                 $messages[] = [
                     'type' => 'template',
