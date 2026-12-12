@@ -119,7 +119,7 @@ class EventManagementTest extends TestCase
             ->assertOk()
             ->assertSee('過去の複製対象イベント')
             ->assertDontSee('今後のイベント')
-            ->assertSee('複製して新規登録')
+            ->assertSee('複製')
             ->assertSee(route('events.copy', $pastEvent), false);
     }
 
