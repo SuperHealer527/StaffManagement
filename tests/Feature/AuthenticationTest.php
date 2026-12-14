@@ -16,6 +16,8 @@ class AuthenticationTest extends TestCase
             ->assertOk()
             ->assertSee('HIKARAS')
             ->assertSee('images/hikaras-logo.jpeg', false)
+            ->assertSee('<meta property="og:description" content="株式会社ハイクラスの業務管理システム">', false)
+            ->assertSee('<meta property="og:image" content="'.asset('images/hikaras-logo.jpeg').'">', false)
             ->assertDontSee('ログアウト')
             ->assertSee('data-scroll-to-top', false);
     }

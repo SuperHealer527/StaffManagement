@@ -3480,8 +3480,9 @@ body,
 }
 .event-list-actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
   gap: 6px;
   white-space: nowrap;
 }
@@ -3501,8 +3502,8 @@ body,
 }
 
 .page--eventlist :is(.event-list__actions-heading, .event-list__actions-cell) {
-  width: 86px;
-  min-width: 86px;
+  width: 170px;
+  min-width: 170px;
 }
 
 .page--duplicate .control-036 {
