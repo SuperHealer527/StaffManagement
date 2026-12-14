@@ -5,11 +5,12 @@
   @if(auth()->user()->isEmployee())<div class="surface-002"><div class="text-007">支払待ち<span class="surface-081">社員のみ</span></div><div class="text-009">{{ $dashboard['waitingPaymentCount'] }}<span class="text-010">件</span></div><div class="text-158">合計 ¥{{ number_format($dashboard['waitingPaymentTotal']) }}</div></div>@endif
 </section>
 <section aria-labelledby="h-news" class="layout-015">
-  <div class="layout-016"><h2 id="h-news" class="text-014">お知らせ</h2><span class="text-002">送信失敗・折り返し待ち・3日以上未回答を、急ぐ順に最大3件表示します</span></div>
+  <div class="layout-016"><h2 id="h-news" class="text-014">お知らせ</h2><span class="text-002">確定待ち・送信失敗・折り返し待ち・3日以上未回答を表示します</span></div>
+  @if(auth()->user()->canManageAssignments() && $dashboard['pendingConfirmationCount'])<a href="{{ route('events.index') }}" class="layout-017"><span><b>確定待ちが{{ $dashboard['pendingConfirmationCount'] }}件あります</b></span><span class="text-015">イベント一覧で確認する ›</span></a>@endif
   @if(auth()->user()->isEmployee() && $dashboard['failedNotificationCount'])<a href="{{ route('notifications.index', ['status'=>'failed','period'=>'all']) }}" class="layout-159"><span><b>送れなかった連絡が{{ $dashboard['failedNotificationCount'] }}件あります</b></span><span class="text-015">送信履歴で確かめる ›</span></a>@endif
   @if($dashboard['phoneMessageCount'])<a href="{{ route('phone-logs.index', ['scope'=>'mine']) }}" class="layout-017"><span><b>あなたあての電話の伝言が{{ $dashboard['phoneMessageCount'] }}件あります</b></span><span class="text-015">電話記録簿を開く ›</span></a>@endif
   @if($dashboard['staleRequestCount'])<a href="#h-pending" class="layout-018"><span><b>3日以上回答が来ていない依頼が{{ $dashboard['staleRequestCount'] }}件あります</b></span><span class="text-015">一覧を見る ›</span></a>@endif
-  @if(!$dashboard['failedNotificationCount'] && !$dashboard['phoneMessageCount'] && !$dashboard['staleRequestCount'])<div class="layout-017">現在、急ぎのお知らせはありません。</div>@endif
+  @if(!(auth()->user()->canManageAssignments() && $dashboard['pendingConfirmationCount']) && !(auth()->user()->isEmployee() && $dashboard['failedNotificationCount']) && !$dashboard['phoneMessageCount'] && !$dashboard['staleRequestCount'])<div class="layout-017">現在、急ぎのお知らせはありません。</div>@endif
 </section>
 <div class="layout-019">
   <div class="layout-020">

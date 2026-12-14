@@ -70,6 +70,24 @@ class DashboardAccessTest extends TestCase
             ->assertSee('送信失敗・折り返し待ち・3日以上未回答');
     }
 
+    public function test_dashboard_notice_counts_only_accepted_assignments_waiting_for_confirmation(): void
+    {
+        $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
+        $upcomingEvent = Event::factory()->create(['event_date' => today()->addWeek(), 'status' => 'recruiting']);
+        $cancelledEvent = Event::factory()->create(['event_date' => today()->addWeek(), 'status' => 'cancelled']);
+        $pastEvent = Event::factory()->create(['event_date' => today()->subDay(), 'status' => 'recruiting']);
+
+        Assignment::factory()->create(['event_id' => $upcomingEvent->id, 'status' => 'accepted']);
+        Assignment::factory()->create(['event_id' => $upcomingEvent->id, 'status' => 'confirmed']);
+        Assignment::factory()->create(['event_id' => $cancelledEvent->id, 'status' => 'accepted']);
+        Assignment::factory()->create(['event_id' => $pastEvent->id, 'status' => 'accepted']);
+
+        $this->actingAs($employee)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('確定待ちが1件あります')
+            ->assertSee(route('events.index'), false);
+    }
+
     public function test_unknown_screen_returns_not_found(): void
     {
         $user = User::factory()->create(['account_status' => 'active']);
