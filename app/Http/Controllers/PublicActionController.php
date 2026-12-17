@@ -129,7 +129,12 @@ class PublicActionController extends Controller
         abort_unless(in_array($actionToken->actionable->status, Assignment::AWAITING_RESPONSE_STATUSES, true), 422);
         $this->assignmentWorkflowService->recordResponse($actionToken->actionable, $response, 'public');
         if (in_array($response, ['accepted', 'declined'], true)) {
-            $actionToken->update(['used_at' => now()]);
+            SecureActionToken::query()
+                ->where('purpose', 'assignment_response')
+                ->where('actionable_type', $actionToken->actionable->getMorphClass())
+                ->where('actionable_id', $actionToken->actionable->getKey())
+                ->whereNull('used_at')
+                ->update(['used_at' => now()]);
         }
     }
 

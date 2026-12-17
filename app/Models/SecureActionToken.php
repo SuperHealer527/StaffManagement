@@ -27,6 +27,12 @@ class SecureActionToken extends Model
 
     public function isUsable(): bool
     {
+        if ($this->purpose === 'assignment_response'
+            && $this->actionable instanceof Assignment
+            && in_array($this->actionable->status, Assignment::AWAITING_RESPONSE_STATUSES, true)) {
+            return $this->expires_at->isFuture();
+        }
+
         return $this->used_at === null
             && $this->expires_at->isFuture();
     }

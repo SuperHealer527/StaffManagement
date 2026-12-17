@@ -63,7 +63,7 @@ class LineWebhookController extends Controller
 
         $assignment = $actionToken->actionable->loadMissing('event');
         $eventLabel = '「'.($assignment->event->name ?: $assignment->event->business_name).'（'.$assignment->event->event_date->format('n/j').'）」';
-        if (! $actionToken->isUsable()) {
+        if ($actionToken->used_at !== null || ! $actionToken->isUsable()) {
             if ($actionToken->used_at !== null && in_array($assignment->status, ['accepted', 'declined'], true)) {
                 $answeredLabel = $assignment->status === 'accepted' ? '承諾' : '辞退';
 

@@ -106,6 +106,22 @@ class PublicActionTest extends TestCase
         $this->get(route('public-actions.show', 'expired-token'))->assertStatus(410);
     }
 
+    public function test_expired_assignment_response_link_remains_rejected(): void
+    {
+        $assignment = Assignment::factory()->create(['status' => 'requested']);
+        SecureActionToken::query()->create([
+            'user_id' => $assignment->user_id,
+            'actionable_type' => Assignment::class,
+            'actionable_id' => $assignment->id,
+            'purpose' => 'assignment_response',
+            'token_hash' => hash('sha256', 'expired-assignment-token'),
+            'expires_at' => now()->subMinute(),
+            'used_at' => now()->subHour(),
+        ]);
+
+        $this->get(route('public-actions.show', 'expired-assignment-token'))->assertStatus(410);
+    }
+
     public function test_security_scanner_open_does_not_expire_public_action_link(): void
     {
         $assignment = Assignment::factory()->create(['status' => 'requested']);
@@ -125,6 +141,33 @@ class PublicActionTest extends TestCase
             ->assertRedirect(route('public-actions.complete', 'opened-token'));
 
         $this->assertDatabaseHas('assignments', ['id' => $assignment->id, 'status' => 'accepted']);
+    }
+
+    public function test_previous_assignment_email_link_remains_valid_after_the_request_is_reissued(): void
+    {
+        $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
+        $assignment = Assignment::factory()->create(['status' => 'cancelled']);
+        $firstToken = 'first-assignment-response-token';
+        SecureActionToken::query()->create([
+            'user_id' => $assignment->user_id,
+            'actionable_type' => Assignment::class,
+            'actionable_id' => $assignment->id,
+            'purpose' => 'assignment_response',
+            'token_hash' => hash('sha256', $firstToken),
+            'expires_at' => now()->addDay(),
+            'used_at' => now()->subMinute(),
+        ]);
+
+        $this->actingAs($employee)->patch(route('assignments.update', $assignment), [
+            'status' => 'requested',
+        ])->assertRedirect();
+
+        $this->get(route('public-actions.show', $firstToken))->assertOk();
+        $this->post(route('public-actions.update', $firstToken), ['response' => 'accepted'])
+            ->assertRedirect(route('public-actions.complete', $firstToken));
+
+        $this->assertDatabaseHas('assignments', ['id' => $assignment->id, 'status' => 'accepted']);
+        $this->assertSame(2, SecureActionToken::query()->whereNotNull('used_at')->count());
     }
 
     public function test_first_password_link_activates_the_invited_account(): void
