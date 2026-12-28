@@ -62,13 +62,16 @@ class AssignmentController extends Controller
                 ->with('event')])
             ->withCount([
                 'assignments as client_work_count' => fn ($query) => $query
-                    ->whereIn('status', ['confirmed', 'completed'])
                     ->whereHas('event', fn (Builder $eventQuery) => $eventQuery->where('client_id', $event->client_id)),
                 'assignments as year_work_count' => fn ($query) => $query
-                    ->whereIn('status', ['confirmed', 'completed'])
                     ->whereHas('event', fn (Builder $eventQuery) => $eventQuery->whereYear('event_date', $event->event_date->year)),
             ])
-            ->when($request->filled('keyword'), fn ($query) => $query->where('name', 'like', '%'.$request->string('keyword')->trim().'%'))
+            ->when($request->filled('keyword'), function ($query) use ($request): void {
+                $keyword = $request->string('keyword')->trim()->toString();
+                $query->where(fn ($searchQuery) => $searchQuery
+                    ->where('name', 'like', "%{$keyword}%")
+                    ->orWhere('nearest_station', 'like', "%{$keyword}%"));
+            })
             ->when($request->filled('qualification'), fn ($query) => $query->whereHas('qualifications', fn ($qualificationQuery) => $qualificationQuery->where('name', $request->string('qualification'))))
             ->when($request->filled('gender'), fn ($query) => $query->where('gender', $request->string('gender')))
             ->when($request->boolean('student'), fn ($query) => $query->where('is_student', true))
@@ -81,16 +84,19 @@ class AssignmentController extends Controller
         };
 
         $candidates = $candidateQuery->get();
-        if ($request->boolean('available')) {
-            $candidates = $candidates->filter(function (User $candidate) use ($requiredTimeSlots, $weekday): bool {
-                $availabilityBySlot = $candidate->availabilities
-                    ->where('weekday', $weekday)
-                    ->keyBy('time_slot');
+        $candidates->each(function (User $candidate) use ($requiredTimeSlots, $weekday): void {
+            $availabilityBySlot = $candidate->availabilities
+                ->where('weekday', $weekday)
+                ->keyBy('time_slot');
+            $slotStatuses = collect($requiredTimeSlots)
+                ->map(fn (string $timeSlot): string => $availabilityBySlot->get($timeSlot)?->availability ?? 'unknown');
 
-                return collect($requiredTimeSlots)->every(
-                    fn (string $timeSlot): bool => $availabilityBySlot->get($timeSlot)?->availability === 'available',
-                );
-            })->values();
+            $candidate->setAttribute('event_availability', $slotStatuses->every(fn (string $status): bool => $status === 'available')
+                ? 'available'
+                : ($slotStatuses->contains('unavailable') ? 'unavailable' : 'unknown'));
+        });
+        if ($request->boolean('available')) {
+            $candidates = $candidates->filter(fn (User $candidate): bool => $candidate->event_availability === 'available')->values();
         }
         if ($request->boolean('exclude_overlap')) {
             $candidates = $candidates->filter(fn (User $candidate): bool => $this->overlappingAssignment($candidate, $event) === null)->values();
@@ -188,18 +194,14 @@ class AssignmentController extends Controller
         $plainToken = $this->secureActionLinkService->createUntil($assignment->user, 'assignment_response', $assignment, $expiresAt);
         $actionUrl = route('public-actions.show', $plainToken);
         $event = $assignment->event;
-        $body = sprintf(
-            "%sのお仕事をご依頼します。\n日時：%s 集合%s／解散%s\n事業名：%s\n場所：%s\n謝金：%s円／交通費：%s円%s",
-            $event->name ?: $event->business_name,
-            $event->event_date->format('Y年n月j日'),
-            substr($event->meeting_time, 0, 5),
-            substr($event->dismissal_time, 0, 5),
-            $event->business_name,
-            $event->venue ?: $event->meeting_place ?: '未定',
-            number_format($assignment->fee),
-            number_format($assignment->transportation),
-            $assignment->special_notes ? "\n備考：".$assignment->special_notes : '',
-        );
+        $body = collect([
+            $event->name.'のお仕事をご依頼します。',
+            sprintf('日時：%s 集合%s／解散%s', $event->event_date->format('Y年n月j日'), substr($event->meeting_time, 0, 5), substr($event->dismissal_time, 0, 5)),
+            $event->business_name ? '事業名：'.$event->business_name : null,
+            '場所：'.($event->venue ?: $event->meeting_place ?: '未定'),
+            sprintf('謝金：%s円／交通費：%s円', number_format($assignment->fee), number_format($assignment->transportation)),
+            $assignment->special_notes ? '備考：'.$assignment->special_notes : null,
+        ])->filter()->implode("\n");
         $this->notificationDeliveryService->deliver(
             $assignment->user,
             $assignment,

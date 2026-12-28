@@ -20,7 +20,7 @@ class AssignmentManagementTest extends TestCase
     {
         $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
         $event = Event::factory()->create();
-        $matching = User::factory()->create(['name' => '候補 太郎', 'role' => 'staff', 'account_status' => 'active']);
+        $matching = User::factory()->create(['name' => '候補 太郎', 'nearest_station' => '小田原', 'role' => 'staff', 'account_status' => 'active']);
         User::factory()->create(['name' => '対象外 花子', 'role' => 'staff', 'account_status' => 'active']);
         foreach (['8〜10時', '10〜12時', '12〜13時', '13〜15時', '15〜17時', '17〜19時'] as $timeSlot) {
             Availability::query()->create([
@@ -32,9 +32,11 @@ class AssignmentManagementTest extends TestCase
         }
 
         $this->actingAs($employee)
-            ->get(route('events.assignments.index', ['event' => $event, 'keyword' => '候補', 'available' => 1]))
+            ->get(route('events.assignments.index', ['event' => $event, 'keyword' => '小田原', 'available' => 1]))
             ->assertOk()
             ->assertSee('候補 太郎')
+            ->assertSee('＠小田原')
+            ->assertSee('予定：可')
             ->assertDontSee('対象外 花子')
             ->assertSee('候補を探して依頼する');
     }

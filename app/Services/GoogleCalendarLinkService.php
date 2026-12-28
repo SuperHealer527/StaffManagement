@@ -15,7 +15,7 @@ class GoogleCalendarLinkService
         $title = $event->name ?: $event->business_name;
         $location = $event->meeting_place ?: $event->venue ?: '';
         $details = collect([
-            '事業名：'.$event->business_name,
+            $event->business_name ? '事業名：'.$event->business_name : null,
             $event->client?->name ? '依頼先：'.$event->client->name : null,
             $event->work_content ? '実施内容：'.$event->work_content : null,
             $event->notes ? '備考：'.$event->notes : null,

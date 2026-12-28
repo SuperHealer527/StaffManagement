@@ -44,6 +44,7 @@ class ClientManagementTest extends TestCase
             'name' => '新規法人',
             'type' => 'corporation',
             'proposal_status' => 'proposing',
+            'business_names' => ['健康指導事業', 'スポーツイベント事業'],
             'next_action_date' => '2026-11-20',
             'sales_owner_id' => $employee->id,
             'contacts' => [[
@@ -63,6 +64,7 @@ class ClientManagementTest extends TestCase
             'proposal_status' => 'proposing',
             'sales_owner_id' => $employee->id,
         ]);
+        $this->assertSame(['健康指導事業', 'スポーツイベント事業'], $client->fresh()->business_names);
         $this->assertDatabaseHas('client_contacts', [
             'client_id' => $client->id,
             'name' => '担当 花子',
@@ -79,6 +81,22 @@ class ClientManagementTest extends TestCase
             ->assertSee($client->name)
             ->assertSee(route('events.create', ['client_id' => $client->id]), false)
             ->assertDontSee('log@example.co.jp');
+    }
+
+    public function test_client_business_names_are_available_on_event_form(): void
+    {
+        $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
+        $client = Client::factory()->create([
+            'proposal_status' => 'won',
+            'business_names' => ['受託健康事業', '受託運動事業'],
+        ]);
+
+        $this->actingAs($employee)->get(route('events.create', ['client_id' => $client->id]))
+            ->assertOk()
+            ->assertSee('受託健康事業')
+            ->assertSee('受託運動事業')
+            ->assertSee('イベント名')
+            ->assertSee('data-event-business', false);
     }
 
     public function test_sales_home_uses_database_status_counts_and_current_year_outcomes(): void

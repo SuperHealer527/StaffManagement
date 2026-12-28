@@ -8,6 +8,19 @@ use Illuminate\Validation\Rule;
 
 class StoreClientRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $businessNames = collect($this->input('business_names', []))
+            ->filter(fn ($name): bool => is_string($name))
+            ->map(fn (string $name): string => trim($name))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $this->merge(['business_names' => $businessNames]);
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -27,6 +40,8 @@ class StoreClientRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:corporation,government,individual,organization,other'],
             'department' => ['nullable', 'string', 'max:255'],
+            'business_names' => ['nullable', 'array', 'max:100'],
+            'business_names.*' => ['required', 'string', 'max:255', 'distinct'],
             'phone' => ['nullable', 'string', 'max:30'],
             'postal_code' => ['nullable', 'string', 'max:12'],
             'address' => ['nullable', 'string', 'max:1000'],

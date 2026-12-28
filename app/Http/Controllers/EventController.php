@@ -162,10 +162,7 @@ class EventController extends Controller
                 $eventValues['event_date'] = $date;
                 $eventValues['status'] = $values['status'];
                 $eventValues['created_by'] = $request->user()->id;
-
-                if (! $request->boolean('copy_name')) {
-                    $eventValues['name'] = null;
-                }
+                $eventValues['name'] = $event->name ?: $event->business_name ?: 'イベント';
                 if (! $request->boolean('copy_schedule')) {
                     $eventValues = [...$eventValues, 'meeting_time' => '09:00', 'start_time' => '09:00', 'end_time' => '17:00', 'dismissal_time' => '17:00', 'required_staff' => 1];
                 }

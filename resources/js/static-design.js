@@ -319,6 +319,48 @@ document.addEventListener('click', (event) => {
     removeButton.closest('[data-contact-row]')?.remove();
 });
 
+document.querySelector('[data-add-business-name]')?.addEventListener('click', () => {
+    const template = document.querySelector('#business-name-row-template');
+    const rows = document.querySelector('[data-business-name-rows]');
+    if (! template || ! rows) return;
+
+    rows.insertAdjacentHTML('beforeend', template.innerHTML);
+    rows.lastElementChild?.querySelector('input')?.focus();
+});
+
+document.addEventListener('click', (event) => {
+    const removeButton = event.target.closest('[data-remove-business-name]');
+    if (! removeButton) return;
+
+    const rows = document.querySelector('[data-business-name-rows]');
+    const row = removeButton.closest('[data-business-name-row]');
+    if (! rows || ! row) return;
+
+    if (rows.children.length === 1) {
+        row.querySelector('input').value = '';
+        row.querySelector('input').focus();
+        return;
+    }
+
+    row.remove();
+});
+
+const eventClientSelect = document.querySelector('[data-event-client]');
+const eventBusinessSelect = document.querySelector('[data-event-business]');
+const updateEventBusinessOptions = () => {
+    if (! eventClientSelect || ! eventBusinessSelect) return;
+
+    const selectedClient = eventClientSelect.selectedOptions[0];
+    const encodedBusinessNames = window.atob(selectedClient?.dataset.businessNames || 'W10=');
+    const businessNames = JSON.parse(new TextDecoder().decode(Uint8Array.from(encodedBusinessNames, (character) => character.charCodeAt(0))));
+    const previousValue = eventBusinessSelect.value;
+    eventBusinessSelect.replaceChildren(new Option('選択なし', ''));
+    businessNames.forEach((businessName) => eventBusinessSelect.add(new Option(businessName, businessName)));
+    eventBusinessSelect.value = businessNames.includes(previousValue) ? previousValue : '';
+};
+
+eventClientSelect?.addEventListener('change', updateEventBusinessOptions);
+
 const meetingDialog = document.querySelector('#meeting-dialog');
 const meetingForm = document.querySelector('[data-meeting-form]');
 document.querySelector('[data-add-meeting]')?.addEventListener('click', () => {
@@ -491,7 +533,7 @@ document.querySelector('[data-duplicate-form]')?.addEventListener('submit', (eve
     showMessage('作成する日付を1件以上追加してください。', true);
 });
 
-document.querySelectorAll('button[type="button"]:not([data-ui-action]):not([data-create-account]):not([data-account-state]):not([data-close-account-dialog]):not([data-add-contact]):not([data-remove-contact]):not([data-add-meeting]):not([data-edit-meeting]):not([data-close-meeting]):not([data-cancel-event-url]):not([data-add-question]):not([data-remove-question]):not([data-add-option]):not([data-add-invoice]):not([data-add-expense]):not([data-remove-money-row]):not([data-add-duplicate-date]):not([data-add-weekly-dates]):not([data-remove-duplicate-date])').forEach((button) => {
+document.querySelectorAll('button[type="button"]:not([data-ui-action]):not([data-create-account]):not([data-account-state]):not([data-close-account-dialog]):not([data-add-contact]):not([data-remove-contact]):not([data-add-business-name]):not([data-remove-business-name]):not([data-add-meeting]):not([data-edit-meeting]):not([data-close-meeting]):not([data-cancel-event-url]):not([data-add-question]):not([data-remove-question]):not([data-add-option]):not([data-add-invoice]):not([data-add-expense]):not([data-remove-money-row]):not([data-add-duplicate-date]):not([data-add-weekly-dates]):not([data-remove-duplicate-date])').forEach((button) => {
     const label = button.textContent.trim();
 
     if (label.startsWith('+') && ! label.includes('アカウント')) {

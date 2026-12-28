@@ -133,9 +133,13 @@ class EventManagementTest extends TestCase
         ]);
         Client::factory()->create(['name' => '別の依頼先']);
 
-        $this->actingAs($employee)->get(route('events.create', ['client_id' => $selectedClient->id]))
-            ->assertOk()
-            ->assertSee('value="'.$selectedClient->id.'" selected', false);
+        $response = $this->actingAs($employee)->get(route('events.create', ['client_id' => $selectedClient->id]));
+
+        $response->assertOk();
+        $this->assertMatchesRegularExpression(
+            '/<option value="'.$selectedClient->id.'"[^>]*selected>'.$selectedClient->name.'<\/option>/',
+            $response->getContent(),
+        );
     }
 
     public function test_event_create_page_uses_requested_defaults_and_item_layout(): void
@@ -276,9 +280,34 @@ class EventManagementTest extends TestCase
         $this->actingAs($staff)->get(route('events.show', $otherEvent))->assertForbidden();
     }
 
+    public function test_event_name_is_required_and_business_name_is_optional(): void
+    {
+        $employee = User::factory()->create(['role' => 'employee', 'account_status' => 'active']);
+        $client = Client::factory()->create(['business_names' => []]);
+        $values = $this->validEventData($client);
+        $values['business_name'] = '';
+        $values['name'] = '';
+
+        $this->actingAs($employee)->post(route('events.store'), $values)
+            ->assertSessionHasErrors('name')
+            ->assertSessionDoesntHaveErrors('business_name');
+
+        $values['name'] = '必須イベント名';
+        $this->actingAs($employee)->post(route('events.store'), $values)
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('events', [
+            'client_id' => $client->id,
+            'name' => '必須イベント名',
+            'business_name' => null,
+        ]);
+    }
+
     /** @return array<string, mixed> */
     private function validEventData(Client $client): array
     {
+        $client->update(['business_names' => ['地域事業']]);
+
         return [
             'client_id' => $client->id,
             'business_name' => '地域事業',

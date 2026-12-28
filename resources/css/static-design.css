@@ -3221,6 +3221,57 @@ body,
   padding: 16px;
 }
 
+.page--assign .assignment-candidate {
+  align-items: center;
+  gap: 18px;
+}
+
+.page--assign .assignment-candidate__summary {
+  flex: 1 1 390px;
+  min-width: 300px;
+}
+
+.page--assign .assignment-candidate__station {
+  color: #395170;
+  font-size: 13px;
+  font-weight: 500;
+  margin-left: 5px;
+}
+
+.page--assign .assignment-candidate__summary .text-018 {
+  line-height: 1.7;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+.client-business-names {
+  margin-top: 14px;
+}
+
+.client-business-names__heading,
+.client-business-names__row {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+}
+
+.client-business-names__heading {
+  justify-content: space-between;
+}
+
+.client-business-names__rows {
+  display: grid;
+  gap: 8px;
+}
+
+.client-business-names__row .text-051 {
+  flex: 1 1 auto;
+}
+
+.client-business-names__row .control-029 {
+  flex: 0 0 auto;
+}
+
 /* Send log, account management and finance */
 .page--sendlog .layout-207 {
   background: linear-gradient(135deg, #fff7ed, #fff);
@@ -3391,6 +3442,14 @@ body,
     padding: 16px;
   }
 
+  .page--assign .assignment-candidate__summary {
+    min-width: 0;
+  }
+
+  .page--assign .assignment-candidate__summary .text-018 {
+    white-space: normal;
+  }
+
   .page--profit .control-063 {
     margin-left: 0;
   }
@@ -3487,10 +3546,48 @@ body,
   white-space: nowrap;
 }
 
+.page--eventlist .text-148 {
+  min-width: 1120px;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.page--eventlist .event-list__status-column {
+  width: 78px;
+}
+
+.page--eventlist .event-list__staffing-column {
+  width: 112px;
+}
+
+.page--eventlist .event-list__schedule-column {
+  width: 178px;
+}
+
+.page--eventlist .event-list__event-column {
+  width: auto;
+}
+
+.page--eventlist .event-list__notes-column {
+  width: 135px;
+}
+
+.page--eventlist .event-list__report-column {
+  width: 64px;
+}
+
+.page--eventlist .event-list__actions-column {
+  width: 158px;
+}
+
+.page--eventlist :is(.event-list__status-heading, .event-list__status-cell, .event-list__staffing-heading, .event-list__staffing-cell, .event-list__schedule-heading, .event-list__schedule-cell) {
+  padding-left: 8px;
+  padding-right: 8px;
+  white-space: nowrap;
+}
+
 .page--eventlist :is(.event-list__event-heading, .event-list__event-cell) {
-  width: 280px;
-  min-width: 280px;
-  max-width: 280px;
+  min-width: 340px;
 }
 
 .page--eventlist .event-list__event-cell .text-018 {
@@ -3502,8 +3599,8 @@ body,
 }
 
 .page--eventlist :is(.event-list__actions-heading, .event-list__actions-cell) {
-  width: 170px;
-  min-width: 170px;
+  width: 158px;
+  min-width: 158px;
 }
 
 .page--duplicate .control-036 {

@@ -37,14 +37,14 @@
                   <div class="layout-042">
                     <h1 class="text-044">{{ $event->name ?: $event->business_name }}</h1>
                     <span class="surface-018">{{ $statusLabels[$event->status] ?? $event->status }}</span>@if ($event->event_date->isFuture())<span class="surface-020">開催まであと{{ today()->diffInDays($event->event_date) }}日</span>@endif</div>
-                  <div class="text-124">{{ $event->event_date->isoFormat('YYYY/M/D(ddd)') }} ・ {{ $event->client->name }} / {{ $event->business_name }}</div>
+                  <div class="text-124">{{ $event->event_date->isoFormat('YYYY/M/D(ddd)') }} ・ {{ $event->client->name }}@if($event->business_name) / {{ $event->business_name }}@endif</div>
                 </div>
                 @if(auth()->user()->canManageAssignments())<a href="{{ route('events.assignments.index', $event) }}" class="surface-021">アサインを開く</a>@endif</div>
               <div role="note" class="surface-064">閲覧用の画面です。イベントの編集は社員だけができます。謝金・交通費などの金額は表示しません。</div>
               <div class="layout-120">
                 <section aria-labelledby="ev-basic" class="surface-022">
                   <h2 id="ev-basic" class="text-020">イベントの内容</h2>
-                  <dl class="layout-121"><dt class="text-125">依頼先</dt><dd class="space-008">{{ $event->client->name }}</dd><dt class="text-125">事業名</dt><dd class="space-008">{{ $event->business_name }}</dd><dt class="text-125">実施日</dt><dd class="space-008">{{ $event->event_date->isoFormat('YYYY/M/D(ddd)') }}</dd><dt class="text-125">時間</dt><dd class="space-008">集合 {{ substr($event->meeting_time, 0, 5) }} ・ 開始 {{ substr($event->start_time, 0, 5) }} ・ 終了 {{ substr($event->end_time, 0, 5) }} ・ 解散 {{ substr($event->dismissal_time, 0, 5) }}<div class="text-002">役割と時間は全員同じ。人によって違うことは「メンバー」の備考に出ます</div>
+                  <dl class="layout-121"><dt class="text-125">依頼先</dt><dd class="space-008">{{ $event->client->name }}</dd><dt class="text-125">事業名</dt><dd class="space-008">{{ $event->business_name ?: '未設定' }}</dd><dt class="text-125">実施日</dt><dd class="space-008">{{ $event->event_date->isoFormat('YYYY/M/D(ddd)') }}</dd><dt class="text-125">時間</dt><dd class="space-008">集合 {{ substr($event->meeting_time, 0, 5) }} ・ 開始 {{ substr($event->start_time, 0, 5) }} ・ 終了 {{ substr($event->end_time, 0, 5) }} ・ 解散 {{ substr($event->dismissal_time, 0, 5) }}<div class="text-002">役割と時間は全員同じ。人によって違うことは「メンバー」の備考に出ます</div>
                   </dd><dt class="text-125">集合場所</dt><dd class="space-008">{{ $event->meeting_place ?: '—' }}</dd><dt class="text-125">実施場所</dt><dd class="space-008">{{ $event->venue ?: '—' }}</dd><dt class="text-125">イベント詳細</dt><dd class="space-008">{{ $event->details ?: '—' }}</dd><dt class="text-125">実施内容</dt><dd class="space-008">{{ $event->work_content ?: '—' }}</dd><dt class="text-125">持ち物</dt><dd class="layout-122">@forelse ($event->items ?? [] as $item)<span class="text-126">{{ ['lunch' => '昼食', 'dinner' => '夕食', 'indoor_shoes' => '室内履き', 'highclass_shirt' => 'ハイクラスTシャツ'][$item] ?? $item }}</span>@empty<span>—</span>@endforelse</dd><dt class="text-125">備考</dt><dd class="space-008">{{ $event->notes ?: '—' }}</dd></dl></section>
                 <div class="layout-123">
                   <section aria-labelledby="ev-member" class="surface-022">

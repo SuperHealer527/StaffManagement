@@ -39,11 +39,19 @@
               <div class="text-130">選べるのは「下書き」と「募集中」だけです。下書きのあいだは依頼を送れず、人数不足一覧にも出ません。「確定」「実施済み」は自動で変わります。</div>
               <section aria-labelledby="sec-basic" class="layout-049">
                 <h2 id="sec-basic" class="text-020">基本情報</h2>
+                @php
+                  $selectedClientId = (string) old('client_id', $event?->client_id ?? request('client_id'));
+                  $selectedClient = $clients->first(fn ($clientOption) => (string) $clientOption->id === $selectedClientId);
+                  $selectedBusinessName = old('business_name', $event?->business_name);
+                  $businessNameOptions = collect($selectedClient?->business_names ?? [])
+                    ->when(filled($selectedBusinessName), fn ($names) => $names->push($selectedBusinessName))
+                    ->filter()->unique()->values();
+                @endphp
                 <div class="layout-050">
-                  <div class="layout-051"><label for="ev-client" class="text-042">依頼先<span class="text-050">必須</span></label><select id="ev-client" name="client_id" required class="surface-070">@foreach($clients as $clientOption)<option value="{{ $clientOption->id }}" @selected((string) old('client_id', $event?->client_id ?? request('client_id')) === (string) $clientOption->id)>{{ $clientOption->name }}</option>@endforeach</select><span class="text-002">依頼先一覧に登録した中から選びます。<a href="{{ route('clients.create') }}">新しい依頼先を登録</a></span></div>
-                  <div class="layout-051"><label for="ev-biz" class="text-042">事業名<span class="text-050">必須</span></label><input id="ev-biz" name="business_name" type="text" value="{{ old('business_name', $event?->business_name) }}" required maxlength="255" class="text-051"></div>
+                  <div class="layout-051"><label for="ev-client" class="text-042">依頼先<span class="text-050">必須</span></label><select id="ev-client" name="client_id" required class="surface-070" data-event-client>@foreach($clients as $clientOption)<option value="{{ $clientOption->id }}" data-business-names="{{ base64_encode(json_encode($clientOption->business_names ?? [])) }}" @selected($selectedClientId === (string) $clientOption->id)>{{ $clientOption->name }}</option>@endforeach</select><span class="text-002">依頼先一覧に登録した中から選びます。<a href="{{ route('clients.create') }}">新しい依頼先を登録</a></span></div>
+                  <div class="layout-051"><label for="ev-biz" class="text-042">事業名</label><select id="ev-biz" name="business_name" class="surface-070" data-event-business><option value="">選択なし</option>@foreach($businessNameOptions as $businessName)<option value="{{ $businessName }}" @selected($selectedBusinessName === $businessName)>{{ $businessName }}</option>@endforeach</select><span class="text-002">選択肢は依頼先の「受託事業名」で登録・編集できます。</span></div>
                 </div>
-                <div class="layout-051"><label for="ev-name" class="text-042">イベント名</label><input id="ev-name" name="name" type="text" value="{{ old('name', $event?->name) }}" maxlength="255" class="text-051"></div>
+                <div class="layout-051"><label for="ev-name" class="text-042">イベント名<span class="text-050">必須</span></label><input id="ev-name" name="name" type="text" value="{{ old('name', $event?->name) }}" required maxlength="255" class="text-051"></div>
                 <div class="layout-051"><label for="ev-desc" class="text-042">イベント詳細</label><textarea id="ev-desc" name="details" rows="3" maxlength="5000" class="text-052">{{ old('details', $event?->details) }}</textarea></div>
                 <div class="layout-051"><label for="ev-work" class="text-042">実施内容</label><textarea id="ev-work" name="work_content" rows="3" maxlength="5000" class="text-052">{{ old('work_content', $event?->work_content) }}</textarea></div>
               </section>

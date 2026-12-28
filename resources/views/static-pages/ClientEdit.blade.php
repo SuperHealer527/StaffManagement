@@ -49,6 +49,20 @@
                     <div class="layout-051"><label for="ce-kind" class="text-042">種別</label><select id="ce-kind" name="type" class="surface-026">@foreach (['corporation' => '法人', 'government' => '行政', 'individual' => '個人', 'organization' => '団体', 'other' => 'その他'] as $value => $label)<option value="{{ $value }}" @selected(old('type', $client?->type ?? 'corporation') === $value)>{{ $label }}</option>@endforeach</select></div>
                   </div>
                   <div class="layout-051"><label for="ce-dept" class="text-042">部署名</label><input id="ce-dept" name="department" type="text" value="{{ old('department', $client?->department) }}" maxlength="255" class="text-051"></div>
+                  @php
+                    $businessNames = old('business_names', $client?->business_names ?? []);
+                    $businessNames = is_array($businessNames) && $businessNames !== [] ? $businessNames : [''];
+                  @endphp
+                  <div class="layout-051 client-business-names">
+                    <div class="client-business-names__heading"><label class="text-042">受託事業名</label><button type="button" data-add-business-name class="control-028">+ 事業名を追加</button></div>
+                    <div data-business-name-rows class="client-business-names__rows">
+                      @foreach($businessNames as $businessName)
+                        <div data-business-name-row class="client-business-names__row"><input name="business_names[]" type="text" value="{{ $businessName }}" maxlength="255" placeholder="例：健康指導事業" class="text-051"><button type="button" data-remove-business-name class="control-029">削除</button></div>
+                      @endforeach
+                    </div>
+                    <div class="text-002">この依頼先から受託している事業を登録すると、イベント登録時に選択できます。</div>
+                    <template id="business-name-row-template"><div data-business-name-row class="client-business-names__row"><input name="business_names[]" type="text" maxlength="255" placeholder="例：健康指導事業" class="text-051"><button type="button" data-remove-business-name class="control-029">削除</button></div></template>
+                  </div>
                   <div class="layout-050">
                     <div class="layout-051"><label for="ce-tel" class="text-042">電話番号</label><input id="ce-tel" name="phone" type="tel" value="{{ old('phone', $client?->phone) }}" maxlength="30" class="text-051"></div>
                     <div class="layout-051"><label for="ce-zip" class="text-042">郵便番号</label><input id="ce-zip" name="postal_code" type="text" inputmode="numeric" value="{{ old('postal_code', $client?->postal_code) }}" maxlength="12" class="text-051"></div>

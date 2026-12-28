@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Client;
 use App\Models\Event;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -25,14 +26,21 @@ class StoreEventRequest extends FormRequest
     public function rules(): array
     {
         $event = $this->route('event');
+        $client = Client::query()->find($this->integer('client_id'));
+        $businessNames = collect($client?->business_names ?? [])
+            ->when($event instanceof Event && $event->client_id === $client?->id && filled($event->business_name), fn ($names) => $names->push($event->business_name))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
         $allowedStatuses = $event instanceof Event && $event->status === 'confirmed'
             ? ['draft', 'recruiting', 'confirmed']
             : ['draft', 'recruiting'];
 
         return [
             'client_id' => ['required', 'exists:clients,id'],
-            'business_name' => ['required', 'string', 'max:255'],
-            'name' => ['nullable', 'string', 'max:255'],
+            'business_name' => ['nullable', 'string', 'max:255', Rule::in($businessNames)],
+            'name' => ['required', 'string', 'max:255'],
             'details' => ['nullable', 'string', 'max:5000'],
             'work_content' => ['nullable', 'string', 'max:5000'],
             'event_date' => ['required', 'date'],
