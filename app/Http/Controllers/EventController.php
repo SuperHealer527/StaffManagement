@@ -49,7 +49,7 @@ class EventController extends Controller
         $defaultStatus = $period === 'past' ? 'all' : 'active';
 
         $eventsQuery = Event::query()
-            ->with(['client', 'creator'])
+            ->with(['client', 'assignments.user'])
             ->withCount(['assignments as confirmed_count' => fn ($query) => $query->whereIn('status', Assignment::STAFFING_STATUSES)]);
 
         $keyword = request()->string('q')->trim()->toString();
