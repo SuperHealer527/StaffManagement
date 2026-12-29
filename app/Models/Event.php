@@ -20,6 +20,11 @@ class Event extends Model
         return $this->belongsTo(Client::class);
     }
 
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
     public function assignments(): HasMany
     {
         return $this->hasMany(Assignment::class);

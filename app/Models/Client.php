@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'type', 'department', 'business_names', 'phone', 'postal_code', 'address', 'notes', 'proposal_status', 'next_action_date', 'proposal_notes', 'sales_owner_id', 'proposal_status_changed_at'])]
+#[Fillable(['name', 'type', 'department', 'business_names', 'business_financials', 'phone', 'postal_code', 'address', 'notes', 'proposal_status', 'next_action_date', 'proposal_notes', 'sales_owner_id', 'proposal_status_changed_at'])]
 class Client extends Model
 {
     /** @use HasFactory<ClientFactory> */
@@ -52,6 +52,6 @@ class Client extends Model
 
     protected function casts(): array
     {
-        return ['business_names' => 'array', 'next_action_date' => 'date', 'proposal_status_changed_at' => 'datetime'];
+        return ['business_names' => 'array', 'business_financials' => 'array', 'next_action_date' => 'date', 'proposal_status_changed_at' => 'datetime'];
     }
 }

@@ -66,7 +66,18 @@ class DashboardController extends Controller
             ->whereHas('event', fn ($query) => $query
                 ->whereDate('event_date', '>=', today())
                 ->whereNotIn('status', ['draft', 'cancelled', 'completed']))
+            ->select('event_id')
+            ->distinct()
             ->count();
+        $pendingConfirmations = Assignment::query()
+            ->with(['event', 'user'])
+            ->where('status', 'accepted')
+            ->whereHas('event', fn ($query) => $query
+                ->whereDate('event_date', '>=', today())
+                ->whereNotIn('status', ['draft', 'cancelled', 'completed']))
+            ->orderBy(Event::select('event_date')->whereColumn('events.id', 'assignments.event_id'))
+            ->limit(5)
+            ->get();
         $myAssignments = Assignment::query()
             ->with('event')
             ->where('user_id', $user->id)
@@ -88,6 +99,7 @@ class DashboardController extends Controller
                 'phoneMessageCount' => PhoneLog::query()->where('recipient_id', $user->id)->where('status', 'callback_required')->count(),
                 'staleRequestCount' => $pendingAssignments->filter(fn (Assignment $assignment): bool => $assignment->requested_at?->lessThanOrEqualTo(now()->subDays(3)) ?? false)->count(),
                 'pendingConfirmationCount' => $pendingConfirmationCount,
+                'pendingConfirmations' => $pendingConfirmations,
                 'todayAssignments' => $todayAssignments,
                 'sevenDayAssignments' => $sevenDayAssignments,
                 'pendingAssignments' => $pendingAssignments,

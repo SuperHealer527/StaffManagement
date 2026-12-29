@@ -79,6 +79,20 @@ document.querySelectorAll('[data-period-default-status]').forEach((button) => {
     });
 });
 
+document.querySelectorAll('input[name="day_leader_assignment_id"], input[name="report_representative_assignment_id"]').forEach((checkbox) => {
+    checkbox.addEventListener('change', () => {
+        if (! checkbox.checked) {
+            return;
+        }
+
+        document.querySelectorAll(`input[name="${checkbox.name}"]`).forEach((candidate) => {
+            if (candidate !== checkbox) {
+                candidate.checked = false;
+            }
+        });
+    });
+});
+
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
 
 function showMessage(message, isError = false) {
@@ -324,9 +338,27 @@ document.querySelector('[data-add-business-name]')?.addEventListener('click', ()
     const rows = document.querySelector('[data-business-name-rows]');
     if (! template || ! rows) return;
 
-    rows.insertAdjacentHTML('beforeend', template.innerHTML);
-    rows.lastElementChild?.querySelector('input')?.focus();
+    const index = rows.querySelectorAll('[data-business-name-row]').length;
+    rows.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__INDEX__', String(index)));
+    rows.lastElementChild?.querySelector('input[name="business_names[]"]')?.focus();
 });
+
+const updateBusinessFinancialRow = (row) => {
+    if (! row) return;
+    const name = row.querySelector('input[name="business_names[]"]');
+    const hiddenName = row.querySelector('[data-business-financial-name]');
+    const sales = Number(row.querySelector('[data-business-sales]')?.value || 0);
+    const expenses = Number(row.querySelector('[data-business-expenses]')?.value || 0);
+    if (hiddenName && name) hiddenName.value = name.value;
+    const profit = row.querySelector('[data-business-profit]');
+    if (profit) profit.textContent = `粗利 ¥${(sales - expenses).toLocaleString('ja-JP')}`;
+};
+
+document.addEventListener('input', (event) => {
+    const row = event.target.closest('[data-business-name-row]');
+    if (row) updateBusinessFinancialRow(row);
+});
+document.querySelectorAll('[data-business-name-row]').forEach(updateBusinessFinancialRow);
 
 document.addEventListener('click', (event) => {
     const removeButton = event.target.closest('[data-remove-business-name]');

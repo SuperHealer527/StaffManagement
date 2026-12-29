@@ -18,7 +18,17 @@ class StoreClientRequest extends FormRequest
             ->values()
             ->all();
 
-        $this->merge(['business_names' => $businessNames]);
+        $financials = collect($this->input('business_financials', []))
+            ->map(fn ($row): array => [
+                'name' => is_string($row['name'] ?? null) ? trim($row['name']) : '',
+                'expected_sales' => max(0, (int) ($row['expected_sales'] ?? 0)),
+                'total_expenses' => max(0, (int) ($row['total_expenses'] ?? 0)),
+            ])
+            ->filter(fn (array $row): bool => $row['name'] !== '')
+            ->values()
+            ->all();
+
+        $this->merge(['business_names' => $businessNames, 'business_financials' => $financials]);
     }
 
     /**
@@ -42,6 +52,10 @@ class StoreClientRequest extends FormRequest
             'department' => ['nullable', 'string', 'max:255'],
             'business_names' => ['nullable', 'array', 'max:100'],
             'business_names.*' => ['required', 'string', 'max:255', 'distinct'],
+            'business_financials' => ['nullable', 'array', 'max:100'],
+            'business_financials.*.name' => ['required', 'string', 'max:255'],
+            'business_financials.*.expected_sales' => ['nullable', 'integer', 'min:0'],
+            'business_financials.*.total_expenses' => ['nullable', 'integer', 'min:0'],
             'phone' => ['nullable', 'string', 'max:30'],
             'postal_code' => ['nullable', 'string', 'max:12'],
             'address' => ['nullable', 'string', 'max:1000'],

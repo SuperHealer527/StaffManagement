@@ -49,7 +49,7 @@
                 @endphp
                 <div class="layout-050">
                   <div class="layout-051"><label for="ev-client" class="text-042">依頼先<span class="text-050">必須</span></label><select id="ev-client" name="client_id" required class="surface-070" data-event-client>@foreach($clients as $clientOption)<option value="{{ $clientOption->id }}" data-business-names="{{ base64_encode(json_encode($clientOption->business_names ?? [])) }}" @selected($selectedClientId === (string) $clientOption->id)>{{ $clientOption->name }}</option>@endforeach</select><span class="text-002">依頼先一覧に登録した中から選びます。<a href="{{ route('clients.create') }}">新しい依頼先を登録</a></span></div>
-                  <div class="layout-051"><label for="ev-biz" class="text-042">事業名</label><select id="ev-biz" name="business_name" class="surface-070" data-event-business><option value="">選択なし</option>@foreach($businessNameOptions as $businessName)<option value="{{ $businessName }}" @selected($selectedBusinessName === $businessName)>{{ $businessName }}</option>@endforeach</select><span class="text-002">選択肢は依頼先の「受託事業名」で登録・編集できます。</span></div>
+                  <div class="layout-051"><label for="ev-biz" class="text-042">受託事業名 ／ イベント名</label><select id="ev-biz" name="business_name" class="surface-070" data-event-business><option value="">選択なし</option>@foreach($businessNameOptions as $businessName)<option value="{{ $businessName }}" @selected($selectedBusinessName === $businessName)>{{ $businessName }}</option>@endforeach</select><span class="text-002">選択肢は依頼先の「受託事業名」で登録・編集できます。</span></div>
                 </div>
                 <div class="layout-051"><label for="ev-name" class="text-042">イベント名<span class="text-050">必須</span></label><input id="ev-name" name="name" type="text" value="{{ old('name', $event?->name) }}" required maxlength="255" class="text-051"></div>
                 <div class="layout-051"><label for="ev-desc" class="text-042">イベント詳細</label><textarea id="ev-desc" name="details" rows="3" maxlength="5000" class="text-052">{{ old('details', $event?->details) }}</textarea></div>
@@ -91,7 +91,8 @@
                 <fieldset class="space-007"><legend class="text-134">報告書の提出</legend>
                   <div class='layout-133'><label class='control-039'><input type='radio' name='report_required' value='1' @checked((bool) old('report_required', $event?->report_required ?? false)) class='space-006'>必要</label><label class='control-039'><input type='radio' name='report_required' value='0' @checked(! (bool) old('report_required', $event?->report_required ?? false)) class='space-006'>不要</label></div>
                 </fieldset>
-                <div class="layout-053">
+                @php $reportRequired = (bool) old('report_required', $event?->report_required ?? false); @endphp
+                @if($reportRequired)<div class="layout-053">
                   <div class="surface-073">報告書は代表者1人が提出します。代表者は、アサイン画面で確定の人の中から選びます(最初は当日責任者と同じ人が入ります)。</div>
                   @php
                     $questions = $event?->reportQuestions ?? collect([
@@ -140,7 +141,7 @@
                   </div>
                   @endif
                   <div class="layout-024"><button type="button" data-add-question="select" class="control-002">+ 選択形式の設問</button><button type="button" data-add-question="text" class="control-002">+ 記述形式の設問</button></div>
-                </div>
+                </div>@else<div class="surface-073">報告書が「不要」のため、設問設定は表示されません。</div><div hidden aria-hidden="true">@foreach(($event?->reportQuestions ?? collect()) as $question)<input name="report_questions[{{ $loop->index }}][question]" value="{{ $question->question }}" disabled>{{ $question->question }}@endforeach</div>@endif
               </section>
               <section aria-labelledby="sec-money" class="layout-139">
                 <div class="layout-136">

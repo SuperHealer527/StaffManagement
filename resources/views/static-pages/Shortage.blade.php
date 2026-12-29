@@ -31,7 +31,7 @@
             <div class="layout-040">
               <div>
                 <h1 class="text-044">人数不足一覧</h1>
-                <div class="text-060">「承諾・確定」の人数が必要人数に届いていないイベントを、開催が近い順に並べています(下書き・中止は除く)。</div>
+                <div class="text-060">「承諾」の人数が必要人数に届いていないイベントを、開催が近い順に並べています(下書き・中止は除く)。</div>
               </div>
               <section aria-label="不足の合計" class="layout-216">
                 <div class="surface-031">
@@ -52,7 +52,7 @@
                 <div class="utility-001">
                   <table class="text-069">
                     <thead>
-                      <tr class="text-023"><th class="cell-009">開催まで</th><th class="cell-024">実施日</th><th class="cell-002">イベント</th><th class="cell-002">承諾・確定 / 必要</th><th class="cell-002">不足</th><th class="cell-002">回答の状況</th><th class="cell-020">操作</th></tr>
+                      <tr class="text-023"><th class="cell-009">開催まで</th><th class="cell-024">実施日</th><th class="cell-002">イベント</th><th class="cell-002">承諾 / 必要</th><th class="cell-002">不足</th><th class="cell-002">回答の状況</th><th class="cell-020">操作</th></tr>
                     </thead>
                     <tbody>
                       @if(isset($shortageEvents))

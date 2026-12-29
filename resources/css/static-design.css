@@ -3244,6 +3244,35 @@ body,
   white-space: nowrap;
 }
 
+.page--assign .assignment-leader-toolbar {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+  padding: 14px 22px;
+}
+
+.page--assign .assignment-leader-toolbar h2 {
+  margin: 0;
+}
+
+.page--assign .assignment-leader-toolbar .text-033 {
+  flex: 1 1 auto;
+}
+
+.page--assign .assignment-leader-heading,
+.page--assign .assignment-leader-cell {
+  min-width: 72px;
+  padding-left: 8px;
+  padding-right: 8px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.page--assign .assignment-leader-cell input {
+  height: 18px;
+  width: 18px;
+}
+
 .client-business-names {
   margin-top: 14px;
 }
@@ -3504,8 +3533,71 @@ body,
 }
 
 .page-utilities__button--logout {
+  margin-bottom: 54px;
   background: #fff;
   color: #9b2c1a;
+}
+
+.client-business-names__row {
+  align-items: end;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(180px, 1.5fr) minmax(110px, .65fr) minmax(110px, .65fr) auto auto;
+}
+
+.client-business-financial {
+  display: grid;
+  gap: 4px;
+  color: #52627d;
+  font-size: 12px;
+}
+
+.client-business-profit {
+  align-self: end;
+  color: #16724a;
+  font-size: 13px;
+  font-weight: 700;
+  padding-bottom: 13px;
+  white-space: nowrap;
+}
+
+.dashboard-confirmation-actions {
+  border: 1px solid #f3c8a8;
+  border-radius: 10px;
+  background: #fff8f2;
+  color: #9b3c10;
+  padding: 12px 16px;
+}
+
+.dashboard-confirmation-actions__list {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.dashboard-confirmation-actions__item {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  color: #16213a;
+}
+
+.dashboard-confirmation-actions__item form {
+  margin: 0;
+}
+
+.report-detail-heading {
+  align-items: flex-start;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+@media (max-width: 900px) {
+  .client-business-names__row {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .page-utilities__button--logout:hover {
@@ -3568,8 +3660,8 @@ body,
   width: auto;
 }
 
-.page--eventlist .event-list__notes-column {
-  width: 135px;
+.page--eventlist .event-list__assignee-column {
+  width: 120px;
 }
 
 .page--eventlist .event-list__report-column {
@@ -3588,6 +3680,23 @@ body,
 
 .page--eventlist :is(.event-list__event-heading, .event-list__event-cell) {
   min-width: 340px;
+}
+
+.page--eventlist :is(.event-list__assignee-heading, .event-list__assignee-cell) {
+  white-space: nowrap;
+}
+
+.page--eventlist .event-report-required {
+  background: #dcfce7;
+  border-radius: 999px;
+  color: #166534;
+  display: inline-block;
+  font-weight: 700;
+  padding: 3px 9px;
+}
+
+.page--eventlist .event-report-not-required {
+  color: #8792a5;
 }
 
 .page--eventlist .event-list__event-cell .text-018 {
