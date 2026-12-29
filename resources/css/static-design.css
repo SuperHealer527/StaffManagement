@@ -3594,6 +3594,11 @@ body,
   justify-content: space-between;
 }
 
+.event-list__assignee-cell {
+  line-height: 1.65;
+  white-space: normal;
+}
+
 @media (max-width: 900px) {
   .client-business-names__row {
     grid-template-columns: 1fr 1fr;
