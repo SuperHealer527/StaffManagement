@@ -49,23 +49,6 @@
                     <div class="layout-051"><label for="ce-kind" class="text-042">種別</label><select id="ce-kind" name="type" class="surface-026">@foreach (['corporation' => '法人', 'government' => '行政', 'individual' => '個人', 'organization' => '団体', 'other' => 'その他'] as $value => $label)<option value="{{ $value }}" @selected(old('type', $client?->type ?? 'corporation') === $value)>{{ $label }}</option>@endforeach</select></div>
                   </div>
                   <div class="layout-051"><label for="ce-dept" class="text-042">部署名</label><input id="ce-dept" name="department" type="text" value="{{ old('department', $client?->department) }}" maxlength="255" class="text-051"></div>
-                  @php
-                    $businessNames = old('business_names', $client?->business_names ?? []);
-                    $businessFinancials = old('business_financials', $client?->business_financials ?? []);
-                    $businessFinancials = is_array($businessFinancials) ? $businessFinancials : [];
-                    $businessNames = is_array($businessNames) && $businessNames !== [] ? $businessNames : [''];
-                  @endphp
-                  <div class="layout-051 client-business-names">
-                    <div class="client-business-names__heading"><label class="text-042">受託事業名</label><button type="button" data-add-business-name class="control-028">+ 事業名を追加</button></div>
-                    <div data-business-name-rows class="client-business-names__rows">
-                      @foreach($businessNames as $index => $businessName)
-                        @php $financial = $businessFinancials[$index] ?? []; @endphp
-                        <div data-business-name-row class="client-business-names__row"><input name="business_names[]" type="text" value="{{ is_string($businessName) ? $businessName : ($businessName['name'] ?? '') }}" maxlength="255" placeholder="例：健康指導事業" class="text-051"><input name="business_financials[{{ $index }}][name]" type="hidden" value="{{ is_string($businessName) ? $businessName : ($businessName['name'] ?? '') }}" data-business-financial-name><label class="client-business-financial"><span>見込み売上</span><input name="business_financials[{{ $index }}][expected_sales]" type="number" min="0" step="1" value="{{ $financial['expected_sales'] ?? 0 }}" class="text-051" data-business-sales></label><label class="client-business-financial"><span>総経費</span><input name="business_financials[{{ $index }}][total_expenses]" type="number" min="0" step="1" value="{{ $financial['total_expenses'] ?? 0 }}" class="text-051" data-business-expenses></label><span class="client-business-profit" data-business-profit>粗利 ¥{{ number_format((int) ($financial['expected_sales'] ?? 0) - (int) ($financial['total_expenses'] ?? 0)) }}</span><button type="button" data-remove-business-name class="control-029">削除</button></div>
-                      @endforeach
-                    </div>
-                    <div class="text-002">この依頼先から受託している事業を登録すると、イベント登録時に選択できます。</div>
-                    <template id="business-name-row-template"><div data-business-name-row class="client-business-names__row"><input name="business_names[]" type="text" maxlength="255" placeholder="例：健康指導事業" class="text-051"><input name="business_financials[__INDEX__][name]" type="hidden" data-business-financial-name><label class="client-business-financial"><span>見込み売上</span><input name="business_financials[__INDEX__][expected_sales]" type="number" min="0" step="1" value="0" class="text-051" data-business-sales></label><label class="client-business-financial"><span>総経費</span><input name="business_financials[__INDEX__][total_expenses]" type="number" min="0" step="1" value="0" class="text-051" data-business-expenses></label><span class="client-business-profit" data-business-profit>粗利 ¥0</span><button type="button" data-remove-business-name class="control-029">削除</button></div></template>
-                  </div>
                   <div class="layout-050">
                     <div class="layout-051"><label for="ce-tel" class="text-042">電話番号</label><input id="ce-tel" name="phone" type="tel" value="{{ old('phone', $client?->phone) }}" maxlength="30" class="text-051"></div>
                     <div class="layout-051"><label for="ce-zip" class="text-042">郵便番号</label><input id="ce-zip" name="postal_code" type="text" inputmode="numeric" value="{{ old('postal_code', $client?->postal_code) }}" maxlength="12" class="text-051"></div>
@@ -106,6 +89,23 @@
                   </div>
                 </div>
                 <div class="layout-051"><label for="ce-pmemo" class="text-042">提案内容・次回アクション</label><textarea id="ce-pmemo" name="proposal_notes" rows="4" maxlength="5000" class="text-113">{{ old('proposal_notes', $client?->proposal_notes) }}</textarea></div>
+              </section>
+              @php
+                $businessNames = old('business_names', $client?->business_names ?? []);
+                $businessFinancials = old('business_financials', $client?->business_financials ?? []);
+                $businessFinancials = is_array($businessFinancials) ? $businessFinancials : [];
+                $businessNames = is_array($businessNames) && $businessNames !== [] ? $businessNames : [''];
+              @endphp
+              <section aria-labelledby="ce-business" class="surface-022 client-business-section">
+                <div class="client-business-names__heading"><h2 id="ce-business" class="text-020">受託事業名</h2><button type="button" data-add-business-name class="control-028">+ 事業名を追加</button></div>
+                <div data-business-name-rows class="client-business-names__rows">
+                  @foreach($businessNames as $index => $businessName)
+                    @php $financial = $businessFinancials[$index] ?? []; @endphp
+                    <div data-business-name-row class="client-business-names__row"><input name="business_names[]" type="text" value="{{ is_string($businessName) ? $businessName : ($businessName['name'] ?? '') }}" maxlength="255" placeholder="例：健康指導事業" class="text-051"><input name="business_financials[{{ $index }}][name]" type="hidden" value="{{ is_string($businessName) ? $businessName : ($businessName['name'] ?? '') }}" data-business-financial-name><label class="client-business-financial"><span>見込み売上</span><input name="business_financials[{{ $index }}][expected_sales]" type="number" min="0" step="1" value="{{ $financial['expected_sales'] ?? 0 }}" class="text-051" data-business-sales></label><label class="client-business-financial"><span>総経費</span><input name="business_financials[{{ $index }}][total_expenses]" type="number" min="0" step="1" value="{{ $financial['total_expenses'] ?? 0 }}" class="text-051" data-business-expenses></label><span class="client-business-profit" data-business-profit>粗利 ¥{{ number_format((int) ($financial['expected_sales'] ?? 0) - (int) ($financial['total_expenses'] ?? 0)) }}</span><button type="button" data-remove-business-name class="control-029">削除</button></div>
+                  @endforeach
+                </div>
+                <div class="text-002">この依頼先から受託している事業を登録すると、イベント登録時に選択できます。</div>
+                <template id="business-name-row-template"><div data-business-name-row class="client-business-names__row"><input name="business_names[]" type="text" maxlength="255" placeholder="例：健康指導事業" class="text-051"><input name="business_financials[__INDEX__][name]" type="hidden" data-business-financial-name><label class="client-business-financial"><span>見込み売上</span><input name="business_financials[__INDEX__][expected_sales]" type="number" min="0" step="1" value="0" class="text-051" data-business-sales></label><label class="client-business-financial"><span>総経費</span><input name="business_financials[__INDEX__][total_expenses]" type="number" min="0" step="1" value="0" class="text-051" data-business-expenses></label><span class="client-business-profit" data-business-profit>粗利 ¥0</span><button type="button" data-remove-business-name class="control-029">削除</button></div></template>
               </section>
               <div class="layout-104"><a href="{{ route('clients.index') }}" class="text-057">一覧に戻る</a><button type="submit" class="control-003">保存する</button></div>
               </form>
